@@ -1,0 +1,181 @@
+<?php
+
+namespace App\Services;
+
+use App\Events\ConversationChanged;
+use App\Events\ConversationRemoved;
+use App\Models\Conversation;
+use App\Models\Message;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class ConversationService
+{
+    public function __construct(private MessageService $messages) {}
+
+    /** Conversations visibles par une personne, avec son nombre de messages non lus. */
+    public function listFor(User $user): BelongsToMany
+    {
+        $unread = Message::query()
+            ->selectRaw('count(*)')
+            ->whereColumn('messages.conversation_id', 'conversations.id')
+            ->whereRaw('messages.id > coalesce(conversation_user.last_read_message_id, 0)')
+            ->where('messages.user_id', '!=', $user->id)
+            ->where('messages.type', Message::TEXT)
+            ->whereNull('messages.deleted_at');
+
+        return $user->conversations()
+            ->select('conversations.*')
+            ->selectSub($unread, 'unread_count')
+            // Une conversation privée encore vide n'apparaît que chez la personne qui l'a ouverte.
+            ->where(fn ($query) => $query
+                ->where('conversations.type', Conversation::GROUP)
+                ->orWhere('conversations.created_by', $user->id)
+                ->orWhereHas('messages'))
+            ->with(['members', ...array_map(fn ($relation) => "lastMessage.$relation", Message::DISPLAY)])
+            ->orderByDesc('conversations.last_message_at')
+            ->orderByDesc('conversations.id');
+    }
+
+    public function findFor(User $user, Conversation $conversation): Conversation
+    {
+        return $this->listFor($user)->whereKey($conversation->id)->firstOrFail();
+    }
+
+    public function direct(User $author, User $other): Conversation
+    {
+        $ids = [$author->id, $other->id];
+        sort($ids);
+
+        return DB::transaction(function () use ($author, $ids) {
+            $conversation = Conversation::firstOrCreate(
+                ['direct_key' => implode(':', $ids)],
+                ['type' => Conversation::DIRECT, 'created_by' => $author->id, 'last_message_at' => now()],
+            );
+
+            if ($conversation->wasRecentlyCreated) {
+                $conversation->members()->attach($ids);
+            } elseif ($conversation->created_by !== $author->id && ! $conversation->messages()->exists()) {
+                // L'autre personne l'avait ouverte sans écrire : elle devient visible pour nous aussi.
+                $conversation->update(['created_by' => $author->id]);
+            }
+
+            return $conversation;
+        });
+    }
+
+    /** @param  array<int, int>  $userIds */
+    public function group(User $author, string $name, array $userIds): Conversation
+    {
+        $userIds = array_values(array_diff(array_unique($userIds), [$author->id]));
+
+        $conversation = DB::transaction(function () use ($author, $name, $userIds) {
+            $conversation = Conversation::create([
+                'type' => Conversation::GROUP,
+                'name' => $name,
+                'created_by' => $author->id,
+                'last_message_at' => now(),
+            ]);
+            $conversation->members()->attach($author->id, ['role' => 'admin']);
+            $conversation->members()->attach($userIds);
+
+            return $conversation;
+        });
+
+        $this->messages->system($conversation, $author, "{$author->name} a créé le groupe");
+
+        return $conversation;
+    }
+
+    public function rename(Conversation $conversation, User $actor, string $name): void
+    {
+        if ($conversation->name === $name) {
+            return;
+        }
+
+        $conversation->update(['name' => $name]);
+        $this->messages->system($conversation, $actor, "{$actor->name} a renommé le groupe « $name »");
+        $this->changed($conversation);
+    }
+
+    /** @param  array<int, int>  $userIds */
+    public function addMembers(Conversation $conversation, User $actor, array $userIds): void
+    {
+        $added = DB::transaction(function () use ($conversation, $userIds) {
+            // Verrou : deux ajouts simultanés ne peuvent pas dépasser la limite.
+            Conversation::whereKey($conversation->id)->lockForUpdate()->first();
+            $current = $conversation->memberIds();
+            $new = array_values(array_diff(array_unique($userIds), $current));
+
+            if (count($current) + count($new) > Conversation::MAX_MEMBERS) {
+                throw ValidationException::withMessages([
+                    'user_ids' => 'Un groupe est limité à '.Conversation::MAX_MEMBERS.' membres.',
+                ]);
+            }
+
+            $conversation->members()->attach($new);
+
+            return User::whereKey($new)->orderBy('name')->pluck('name');
+        });
+
+        if ($added->isNotEmpty()) {
+            $this->messages->system($conversation, $actor, "{$actor->name} a ajouté ".$added->join(', ', ' et '));
+            $this->changed($conversation);
+        }
+    }
+
+    public function setRole(Conversation $conversation, User $member, string $role): void
+    {
+        DB::transaction(function () use ($conversation, $member, $role) {
+            Conversation::whereKey($conversation->id)->lockForUpdate()->first();
+            $otherAdmins = $conversation->members()
+                ->wherePivot('role', 'admin')->where('users.id', '!=', $member->id)->exists();
+
+            if ($role !== 'admin' && ! $otherAdmins) {
+                throw ValidationException::withMessages(['role' => 'Le groupe doit garder au moins un administrateur.']);
+            }
+
+            $conversation->members()->updateExistingPivot($member->id, ['role' => $role]);
+        });
+
+        $this->changed($conversation);
+    }
+
+    /** Retire une personne du groupe, ou la fait partir si elle agit pour elle-même. */
+    public function removeMember(Conversation $conversation, User $actor, User $member): void
+    {
+        $isEmpty = DB::transaction(function () use ($conversation, $member) {
+            Conversation::whereKey($conversation->id)->lockForUpdate()->first();
+            $conversation->members()->detach($member->id);
+            $remaining = $conversation->members()->get();
+
+            // Le groupe garde toujours un administrateur : le plus ancien membre prend le relais.
+            if ($remaining->isNotEmpty() && $remaining->every(fn (User $user) => $user->pivot->role !== 'admin')) {
+                $conversation->members()->updateExistingPivot($remaining->first()->id, ['role' => 'admin']);
+            }
+
+            return $remaining->isEmpty();
+        });
+
+        broadcast(new ConversationRemoved([$member->id], ['conversation_id' => $conversation->id]));
+
+        if ($isEmpty) {
+            $this->messages->deleteFiles($conversation);
+            $conversation->delete();
+
+            return;
+        }
+
+        $this->messages->system($conversation, $actor, $actor->is($member)
+            ? "{$actor->name} a quitté le groupe"
+            : "{$actor->name} a retiré {$member->name}");
+        $this->changed($conversation);
+    }
+
+    private function changed(Conversation $conversation): void
+    {
+        broadcast(new ConversationChanged($conversation->memberIds(), ['conversation_id' => $conversation->id]));
+    }
+}

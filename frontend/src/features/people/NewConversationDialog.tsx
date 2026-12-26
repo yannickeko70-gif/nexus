@@ -1,0 +1,71 @@
+import { useMutation } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Button, Dialog, Field } from '../../components/ui'
+import { api } from '../../lib/api'
+import { putConversation } from '../../lib/cache'
+import type { Conversation, User } from '../../lib/types'
+import { PeoplePicker } from './PeoplePicker'
+
+type Request = { type: 'direct'; user_id: number } | { type: 'group'; name: string; user_ids: number[] }
+
+export function NewConversationDialog({ onClose }: { onClose: () => void }) {
+  const navigate = useNavigate()
+  const [kind, setKind] = useState<'direct' | 'group'>('direct')
+  const [name, setName] = useState('')
+  const [members, setMembers] = useState<User[]>([])
+
+  const create = useMutation({
+    mutationFn: (request: Request) => api.post<Conversation>('/conversations', request),
+    onSuccess: (conversation) => {
+      putConversation(conversation)
+      onClose()
+      navigate(`/c/${conversation.id}`)
+    },
+  })
+
+  const toggle = (user: User) =>
+    setMembers((list) => (list.some((item) => item.id === user.id) ? list.filter((item) => item.id !== user.id) : [...list, user]))
+
+  return (
+    <Dialog title="Nouvelle conversation" onClose={onClose}>
+      <div className="mb-5 grid grid-cols-2 gap-1 rounded-lg bg-sunken p-1" role="group" aria-label="Type de conversation">
+        {(['direct', 'group'] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={kind === value}
+            onClick={() => setKind(value)}
+            className={`min-h-10 rounded-md font-semibold ${kind === value ? 'bg-surface text-ink' : 'text-muted'}`}
+          >
+            {value === 'direct' ? 'Message privé' : 'Groupe'}
+          </button>
+        ))}
+      </div>
+
+      {kind === 'direct' ? (
+        <PeoplePicker key="direct" onToggle={(user) => !create.isPending && create.mutate({ type: 'direct', user_id: user.id })} />
+      ) : (
+        <form
+          className="space-y-5"
+          onSubmit={(event) => {
+            event.preventDefault()
+            create.mutate({ type: 'group', name: name.trim(), user_ids: members.map((user) => user.id) })
+          }}
+        >
+          <Field label="Nom du groupe" value={name} onChange={(event) => setName(event.target.value)} maxLength={60} />
+          <PeoplePicker key="group" selected={members} onToggle={toggle} />
+          <Button type="submit" className="w-full" busy={create.isPending} disabled={!name.trim() || members.length === 0}>
+            Créer le groupe
+          </Button>
+        </form>
+      )}
+
+      {create.isError && (
+        <p role="alert" className="mt-3 text-danger">
+          {create.error.message}
+        </p>
+      )}
+    </Dialog>
+  )
+}

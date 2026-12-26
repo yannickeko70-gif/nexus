@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\Message;
+use App\Models\User;
+
+class MessagePolicy
+{
+    public function update(User $user, Message $message): bool
+    {
+        return $message->user_id === $user->id && $this->react($user, $message);
+    }
+
+    /** L'auteur, ou un administrateur du groupe. */
+    public function delete(User $user, Message $message): bool
+    {
+        return $this->react($user, $message)
+            && ($message->user_id === $user->id
+                || ($message->conversation->isGroup() && $message->conversation->hasAdmin($user)));
+    }
+
+    /** Agir sur un message demande d'être encore membre de la conversation. */
+    public function react(User $user, Message $message): bool
+    {
+        return $message->type === Message::TEXT
+            && ! $message->isDeleted()
+            && $message->conversation->hasMember($user);
+    }
+}

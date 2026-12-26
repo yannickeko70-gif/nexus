@@ -1,0 +1,296 @@
+import { FileText, Paperclip, SendHorizontal, Smile, X } from 'lucide-react'
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type Ref } from 'react'
+import { IconButton } from '../../components/ui'
+import { api } from '../../lib/api'
+import { updateMessage } from '../../lib/cache'
+import { EMOJIS, FILE_EXTENSIONS, MAX_FILES, MAX_TOTAL_SIZE, MAX_MESSAGE_LENGTH } from '../../lib/constants'
+import { shrinkImage } from '../../lib/images'
+import { formatSize, messagePreview } from '../../lib/format'
+import type { Message } from '../../lib/types'
+import { send } from '../../stores/outbox'
+import { notify, notifyError } from '../../stores/ui'
+
+export type ComposerMode = { type: 'reply' | 'edit'; message: Message } | null
+export type ComposerHandle = { addFiles: (files: File[]) => void }
+
+type Props = {
+  ref: Ref<ComposerHandle>
+  conversationId: number
+  meId: number
+  mode: ComposerMode
+  onModeChange: (mode: ComposerMode) => void
+  onTyping: () => void
+}
+
+/** Brouillons gardés quand on passe d'une conversation à l'autre. */
+const drafts = new Map<string, string>()
+
+export function Composer({ ref, conversationId, meId, mode, onModeChange, onTyping }: Props) {
+  const draftKey = `${meId}:${conversationId}`
+  const [text, setText] = useState(() => drafts.get(draftKey) ?? '')
+  const [files, setFiles] = useState<File[]>([])
+  const filesRef = useRef<File[]>([])
+  // Photos en cours de réduction : on attend la fin pour ne pas envoyer le message sans elles.
+  const [preparing, setPreparing] = useState(0)
+  const changeFiles = (next: File[]) => {
+    filesRef.current = next
+    setFiles(next)
+  }
+  const [showEmojis, setShowEmojis] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const input = useRef<HTMLTextAreaElement>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const emojiArea = useRef<HTMLDivElement>(null)
+  const editing = mode?.type === 'edit' ? mode.message : null
+  const isTouch = window.matchMedia('(pointer: coarse)').matches
+
+  // Début ou fin d'une modification : on met le brouillon de côté, puis on le retrouve.
+  const editingId = editing?.id
+  const previousEditingId = useRef(editingId)
+  useEffect(() => {
+    if (previousEditingId.current === editingId) return
+    previousEditingId.current = editingId
+    setText(editing ? (editing.body ?? '') : (drafts.get(draftKey) ?? ''))
+  }, [editingId, editing, draftKey])
+
+  useEffect(() => {
+    if (mode) input.current?.focus()
+  }, [mode])
+
+  useEffect(() => {
+    if (!isTouch) input.current?.focus()
+  }, [isTouch])
+
+  useLayoutEffect(() => {
+    const element = input.current
+    if (!element) return
+    element.style.height = 'auto'
+    element.style.height = `${Math.min(element.scrollHeight, 160)}px`
+  }, [text])
+
+  useEffect(() => {
+    if (!showEmojis) return
+    const close = (event: PointerEvent) => !emojiArea.current?.contains(event.target as Node) && setShowEmojis(false)
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [showEmojis])
+
+  const change = (value: string) => {
+    setText(value)
+    if (!editing) drafts.set(draftKey, value)
+    if (value.trim()) onTyping()
+  }
+
+  const addFiles = async (added: File[]) => {
+    if (editing) return notify('Termine la modification avant d\'ajouter un fichier.')
+    const accepted = added.filter((file) => {
+      const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
+      if (!FILE_EXTENSIONS.includes(extension)) notify(`« ${file.name} » : ce type de fichier n'est pas accepté.`)
+      else if (file.size === 0) notify(`« ${file.name} » est vide.`)
+      else return true
+      return false
+    })
+    setPreparing((count) => count + 1)
+    const ready = await Promise.all(accepted.map(shrinkImage))
+    setPreparing((count) => count - 1)
+
+    // Une photo réduite a pu en rejoindre d'autres entre-temps : on repart de la liste la plus récente.
+    const next = [...filesRef.current]
+    for (const file of ready) {
+      const total = next.reduce((sum, item) => sum + item.size, file.size)
+      if (next.length >= MAX_FILES) notify(`Maximum : ${MAX_FILES} fichiers par message.`)
+      else if (total > MAX_TOTAL_SIZE) notify(`« ${file.name} » ne tient pas : maximum 4 Mo par message.`)
+      else next.push(file)
+    }
+    changeFiles(next)
+    input.current?.focus()
+  }
+  useImperativeHandle(ref, () => ({ addFiles: (added: File[]) => void addFiles(added) }))
+
+  const body = text.trim()
+  const hasContent = editing ? body !== '' || editing.attachments.length > 0 : body !== '' || files.length > 0
+  const canSend = hasContent && preparing === 0
+
+  const submit = async () => {
+    if (!canSend || saving) return
+
+    if (editing) {
+      setSaving(true)
+      try {
+        updateMessage(await api.patch<Message>(`/messages/${editing.id}`, { body: body || null }))
+        onModeChange(null)
+      } catch (error) {
+        notifyError(error)
+      } finally {
+        setSaving(false)
+      }
+      return
+    }
+
+    const reply = mode?.message
+    send(
+      {
+        conversation_id: conversationId,
+        body,
+        files,
+        reply_to: reply
+          ? { id: reply.id, body: reply.body, user_name: reply.user.name, has_attachments: reply.attachments.length > 0, deleted: false }
+          : null,
+      },
+      meId,
+    )
+    drafts.delete(draftKey)
+    setText('')
+    changeFiles([])
+    setShowEmojis(false)
+    onModeChange(null)
+  }
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    // Au clavier tactile, « Entrée » va à la ligne : on envoie avec le bouton.
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !isTouch) {
+      event.preventDefault()
+      void submit()
+    }
+    if (event.key === 'Escape') {
+      setShowEmojis(false)
+      if (mode) onModeChange(null)
+    }
+  }
+
+  const insertEmoji = (emoji: string) => {
+    const element = input.current
+    const start = element?.selectionStart ?? text.length
+    const end = element?.selectionEnd ?? text.length
+    change((text.slice(0, start) + emoji + text.slice(end)).slice(0, MAX_MESSAGE_LENGTH))
+    requestAnimationFrame(() => {
+      element?.focus()
+      element?.setSelectionRange(start + emoji.length, start + emoji.length)
+    })
+  }
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        void submit()
+      }}
+      className="border-t border-line bg-surface px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6"
+    >
+      <div className="mx-auto max-w-4xl">
+        {mode && (
+          <div className="mb-2 flex items-center gap-3 rounded-lg bg-sunken py-1 pr-1 pl-3">
+            <p className="min-w-0 flex-1 truncate text-sm">
+              <span className="font-semibold">{mode.type === 'edit' ? 'Modifier le message' : `Répondre à ${mode.message.user.name}`}</span>{' '}
+              <span className="text-muted">{messagePreview(mode.message)}</span>
+            </p>
+            <IconButton label="Annuler" onClick={() => onModeChange(null)} className="text-muted hover:text-ink">
+              <X size={18} />
+            </IconButton>
+          </div>
+        )}
+
+        {preparing > 0 && (
+          <p role="status" className="mb-2 text-sm text-muted">
+            Préparation des photos…
+          </p>
+        )}
+
+        {files.length > 0 && !editing && (
+          <ul className="mb-2 flex flex-wrap gap-2">
+            {files.map((file, index) => (
+              <FilePreview key={`${file.name}-${file.lastModified}-${index}`} file={file} onRemove={() => changeFiles(files.filter((item) => item !== file))} />
+            ))}
+          </ul>
+        )}
+
+        <div className="flex items-end gap-1">
+          <IconButton label="Ajouter des fichiers" disabled={!!editing} onClick={() => fileInput.current?.click()} className="text-muted hover:bg-sunken">
+            <Paperclip size={21} />
+          </IconButton>
+          <input
+            ref={fileInput}
+            type="file"
+            multiple
+            hidden
+            accept={FILE_EXTENSIONS.map((extension) => `.${extension}`).join(',')}
+            onChange={(event) => {
+              void addFiles([...(event.target.files ?? [])])
+              event.target.value = ''
+            }}
+          />
+
+          <div ref={emojiArea} className="relative">
+            <IconButton
+              label="Insérer un emoji"
+              aria-expanded={showEmojis}
+              onClick={() => setShowEmojis((open) => !open)}
+              className="text-muted hover:bg-sunken"
+            >
+              <Smile size={21} />
+            </IconButton>
+            {showEmojis && (
+              <div className="absolute bottom-12 -left-10 z-20 grid w-72 grid-cols-8 gap-0.5 rounded-xl border border-line bg-surface p-2 shadow-lg">
+                {EMOJIS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    aria-label={emoji}
+                    onClick={() => insertEmoji(emoji)}
+                    className="grid aspect-square place-items-center rounded-md text-xl hover:bg-sunken"
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <textarea
+            ref={input}
+            rows={1}
+            value={text}
+            maxLength={MAX_MESSAGE_LENGTH}
+            onChange={(event) => change(event.target.value)}
+            onKeyDown={onKeyDown}
+            onPaste={(event) => {
+              if (event.clipboardData.files.length === 0) return
+              event.preventDefault()
+              void addFiles([...event.clipboardData.files])
+            }}
+            aria-label="Message"
+            placeholder="Écris un message"
+            className="mx-1 max-h-40 min-w-0 flex-1 resize-none rounded-xl bg-sunken px-3.5 py-2 text-base leading-6 outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-leaf"
+          />
+
+          <button
+            type="submit"
+            disabled={!canSend || saving}
+            aria-label={editing ? 'Enregistrer la modification' : 'Envoyer'}
+            className="leaf grid size-10 shrink-0 place-items-center bg-mango text-mango-ink hover:brightness-105 disabled:bg-sunken disabled:text-muted"
+          >
+            <SendHorizontal size={19} />
+          </button>
+        </div>
+      </div>
+    </form>
+  )
+}
+
+function FilePreview({ file, onRemove }: { file: File; onRemove: () => void }) {
+  const url = useMemo(() => (file.type.startsWith('image/') ? URL.createObjectURL(file) : null), [file])
+  useEffect(() => () => void (url && setTimeout(() => URL.revokeObjectURL(url), 1000)), [url])
+
+  return (
+    <li className="flex items-center gap-2 rounded-lg bg-sunken p-1.5">
+      {url ? <img src={url} alt="" className="size-10 rounded-md object-cover" /> : <FileText size={24} className="mx-2 text-muted" aria-hidden="true" />}
+      <span className="max-w-36 text-sm">
+        <span className="block truncate font-medium">{file.name}</span>
+        <span className="text-muted">{formatSize(file.size)}</span>
+      </span>
+      <IconButton label={`Retirer ${file.name}`} onClick={onRemove} className="text-muted hover:text-ink">
+        <X size={16} />
+      </IconButton>
+    </li>
+  )
+}

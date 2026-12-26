@@ -1,0 +1,147 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/bricolage-grotesque';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+@custom-variant touch (@media (hover: none));
+
+/* Couleurs : l'ombre d'un feuillage pour la liste, sa lumière pour la discussion, la mangue pour ce qui est nouveau. */
+:root {
+  color-scheme: light;
+  --ground: #edf3ee;
+  --surface: #ffffff;
+  --sunken: #e2ebe4;
+  --ink: #12241b;
+  --muted: #55695e;
+  --line: #d2ded6;
+  --own: #1c5a41;
+  --own-ink: #f3faf5;
+  --own-muted: #b5d3c3;
+  --leaf: #1f6b4c;
+  --danger: #b3261e;
+  --canopy: #123829;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --ground: #10241b;
+  --surface: #1b3629;
+  --sunken: #16301f;
+  --ink: #e8f2eb;
+  --muted: #a3b9ac;
+  --line: #2c4a3a;
+  --own: #2a7354;
+  --own-ink: #f6fcf8;
+  --own-muted: #c6e2d4;
+  --leaf: #7fcfa6;
+  --danger: #ff9a91;
+  --canopy: #0a1b13;
+}
+
+@theme inline {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Figtree Variable', system-ui, sans-serif;
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-own: var(--own);
+  --color-own-ink: var(--own-ink);
+  --color-own-muted: var(--own-muted);
+  --color-leaf: var(--leaf);
+  --color-danger: var(--danger);
+  --color-canopy: var(--canopy);
+  --color-canopy-ink: #ebf5ee;
+  --color-canopy-muted: #a6c1b2;
+  --color-canopy-raised: #1d4c39;
+  --color-mango: #ffb627;
+  --color-mango-ink: #2b1c00;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-ground font-sans text-ink antialiased;
+  }
+
+  h1,
+  h2 {
+    @apply font-display font-semibold tracking-tight;
+  }
+
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--leaf);
+    outline-offset: 2px;
+  }
+
+  .bg-canopy :focus-visible {
+    outline-color: #ffb627;
+  }
+
+  dialog {
+    margin: auto;
+  }
+
+  dialog::backdrop {
+    background: rgb(6 20 13 / 0.55);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* La feuille : trois coins ronds et une pointe, comme une bulle de discussion. C'est la forme de la marque. */
+@utility leaf {
+  border-radius: 50% 50% 50% 14%;
+}
+
+@utility field {
+  @apply w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-base text-ink placeholder:text-muted focus:border-leaf focus:outline-none focus:ring-2 focus:ring-leaf/30 sm:text-[15px];
+}
+
+@keyframes typing-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+@utility typing-dot {
+  animation: typing-dot 1.2s infinite ease-in-out;
+}
+
+@keyframes found {
+  from {
+    background-color: rgb(255 182 39 / 0.35);
+  }
+}
+
+@utility found {
+  animation: found 1.6s ease-out;
+}

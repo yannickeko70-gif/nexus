@@ -1,0 +1,46 @@
+import { create } from 'zustand'
+
+export type Theme = 'system' | 'light' | 'dark'
+const THEME_KEY = 'palabre-theme'
+
+function readTheme(): Theme {
+  try {
+    const value = localStorage.getItem(THEME_KEY)
+    return value === 'light' || value === 'dark' ? value : 'system'
+  } catch {
+    return 'system'
+  }
+}
+
+type Ui = { theme: Theme; toast: { id: number; text: string } | null }
+
+export const useUi = create<Ui>(() => ({ theme: readTheme(), toast: null }))
+
+const prefersDark = window.matchMedia('(prefers-color-scheme: dark)')
+
+export function applyTheme() {
+  const { theme } = useUi.getState()
+  const dark = theme === 'dark' || (theme === 'system' && prefersDark.matches)
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+}
+prefersDark.addEventListener('change', applyTheme)
+
+export function setTheme(theme: Theme) {
+  useUi.setState({ theme })
+  try {
+    localStorage.setItem(THEME_KEY, theme)
+  } catch {
+    // Stockage bloqué : le choix vaut pour cette visite seulement.
+  }
+  applyTheme()
+}
+
+let toastTimer: ReturnType<typeof setTimeout>
+
+export function notify(text: string) {
+  clearTimeout(toastTimer)
+  useUi.setState({ toast: { id: Date.now(), text } })
+  toastTimer = setTimeout(() => useUi.setState({ toast: null }), 5000)
+}
+
+export const notifyError = (error: unknown) => notify(error instanceof Error ? error.message : 'Une erreur est survenue.')

@@ -1,0 +1,16 @@
+{
+	admin off
+	auto_https off
+	frankenphp {
+		php_ini {
+			upload_max_filesize 5M
+			post_max_size 5M
+			expose_php Off
+		}
+	}
+}
+
+:{$PORT:80} {
+	root * {$APP_ROOT:/app}/public
+	php_server
+}
