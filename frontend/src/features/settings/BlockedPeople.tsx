@@ -1,4 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { faBan } from '@fortawesome/free-solid-svg-icons'
+import { Icon } from '../../components/Icon'
 import { Avatar, Button } from '../../components/ui'
 import { api } from '../../lib/api'
 import { keys, queryClient } from '../../lib/cache'
@@ -18,13 +20,14 @@ export function BlockedPeople() {
     onError: notifyError,
   })
 
-  if (!data?.length) return null
-
   return (
     <section>
-      <h3 className="mb-2 text-sm font-semibold">Personnes bloquées</h3>
+      <h4 className="mb-2 flex items-center gap-2.5 font-semibold">
+        <Icon icon={faBan} size={15} className="text-accent" /> Personnes bloquées
+      </h4>
+      {data?.length === 0 && <p className="text-sm text-muted">Tu n'as bloqué personne.</p>}
       <ul className="space-y-2">
-        {data.map((user) => (
+        {data?.map((user) => (
           <li key={user.id} className="flex items-center gap-3">
             <Avatar user={user} size={38} />
             <span className="min-w-0 flex-1 truncate font-medium">{user.name}</span>

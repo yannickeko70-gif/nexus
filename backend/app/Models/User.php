@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'username', 'email', 'password', 'bio', 'avatar_path', 'last_seen_at', 'kind'])]
+#[Fillable(['name', 'username', 'email', 'password', 'bio', 'avatar_path', 'last_seen_at', 'kind', 'hide_last_seen', 'hide_read'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -26,7 +26,7 @@ class User extends Authenticatable
     /** Contact fictif de la démo : personne ne peut s'y connecter. */
     public const BOT = 'bot';
 
-    protected $attributes = ['kind' => self::MEMBER, 'bio' => null, 'avatar_path' => null, 'last_seen_at' => null];
+    protected $attributes = ['kind' => self::MEMBER, 'hide_last_seen' => false, 'hide_read' => false, 'bio' => null, 'avatar_path' => null, 'last_seen_at' => null];
 
     /**
      * Get the attributes that should be cast.
@@ -39,6 +39,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'last_seen_at' => 'datetime',
             'password' => 'hashed',
+            'hide_last_seen' => 'boolean',
+            'hide_read' => 'boolean',
         ];
     }
 
@@ -62,6 +64,12 @@ class User extends Authenticatable
     public function pushSubscriptions(): HasMany
     {
         return $this->hasMany(PushSubscription::class);
+    }
+
+    /** Messages marqués comme importants. Personne d'autre ne les voit. */
+    public function starred(): BelongsToMany
+    {
+        return $this->belongsToMany(Message::class, 'stars')->withTimestamps();
     }
 
     public function hasBlocked(self $other): bool

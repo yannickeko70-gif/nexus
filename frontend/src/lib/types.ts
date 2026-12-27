@@ -18,11 +18,20 @@ export type Realtime = {
   scheme: string | null
 }
 
-export type Account = User & { email: string; is_guest: boolean; push_key: string | null; realtime: Realtime }
+export type Account = User & {
+  email: string
+  is_guest: boolean
+  hide_last_seen: boolean
+  hide_read: boolean
+  push_key: string | null
+  realtime: Realtime
+}
 
 export type Member = User & {
   role: 'admin' | 'member'
   last_read_message_id: number | null
+  /** Faux si l'un de nous deux masque ses confirmations de lecture. */
+  read_receipts: boolean
   last_delivered_message_id: number | null
 }
 
@@ -60,10 +69,14 @@ export type Message = {
   reply_to: ReplyPreview | null
   attachments: Attachment[]
   reactions: { emoji: string; user_ids: number[] }[]
+  forwarded: boolean
   edited_at: string | null
   deleted: boolean
   created_at: string
 }
+
+/** Fichier vu depuis la galerie d'une conversation. */
+export type MediaItem = Attachment & { message_id: number; user_name: string; created_at: string }
 
 export type MessagePage = { data: Message[]; next_before: number | null }
 
@@ -71,6 +84,8 @@ export type Conversation = {
   id: number
   type: 'direct' | 'group'
   name: string | null
+  description: string | null
+  avatar_url: string | null
   members: Member[]
   last_message: Message | null
   pinned: boolean

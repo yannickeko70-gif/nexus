@@ -28,6 +28,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [ProfileController::class, 'show']);
     Route::patch('/user', [ProfileController::class, 'update']);
     Route::post('/user/avatar', [ProfileController::class, 'updateAvatar']);
+    Route::patch('/user/privacy', [ProfileController::class, 'updatePrivacy']);
+    Route::delete('/user', [ProfileController::class, 'destroy'])->middleware('throttle:login');
     Route::put('/user/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:login');
 
     Route::get('/users', [UserController::class, 'index'])->middleware('throttle:search');
@@ -38,6 +40,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('conversations', ConversationController::class)->except('destroy');
     Route::patch('/conversations/{conversation}/settings', [ConversationController::class, 'settings']);
+    Route::get('/conversations/{conversation}/avatar', [ConversationController::class, 'avatar']);
+    Route::post('/conversations/{conversation}/avatar', [ConversationController::class, 'updateAvatar']);
+    Route::get('/conversations/{conversation}/media', [ConversationController::class, 'media']);
     Route::post('/delivered', [ConversationController::class, 'delivered']);
     Route::post('/conversations/{conversation}/read', [ConversationController::class, 'read']);
     Route::post('/conversations/{conversation}/members', [MemberController::class, 'store']);
@@ -46,6 +51,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/conversations/{conversation}/messages', [MessageController::class, 'index']);
     Route::post('/conversations/{conversation}/messages', [MessageController::class, 'store'])->middleware('throttle:messages');
+    Route::get('/stars', [MessageController::class, 'starred']);
+    Route::post('/messages/{message}/star', [MessageController::class, 'star']);
+    Route::delete('/messages/{message}/star', [MessageController::class, 'unstar']);
+    Route::post('/messages/{message}/forward', [MessageController::class, 'forward'])->middleware('throttle:messages');
+
     Route::get('/search', SearchController::class)->middleware('throttle:search');
     Route::post('/push', [PushController::class, 'store']);
     Route::delete('/push', [PushController::class, 'destroy']);

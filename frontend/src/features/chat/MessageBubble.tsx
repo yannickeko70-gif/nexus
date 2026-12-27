@@ -1,13 +1,14 @@
-import { faClock, faCopy, faFaceSmile, faFileLines, faMicrophone, faPen, faReply, faTrashCan } from '@fortawesome/free-solid-svg-icons'
+import { faBan, faClock, faEllipsis, faFaceSmile, faFileLines, faMicrophone, faReply, faShare, faStar } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from '../../components/Icon'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Avatar, Ticks, type Delivery } from '../../components/ui'
-import { REACTIONS } from '../../lib/constants'
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useMessageGestures } from '../../hooks/useMessageGestures'
+import { Avatar, Sheet, Ticks, type Delivery } from '../../components/ui'
+import { fileIcon } from '../../lib/fileIcon'
 import { firstName, formatDuration, formatSize, formatTime, listNames, replyText } from '../../lib/format'
 import type { Account, Attachment, Member, Message, ReplyPreview } from '../../lib/types'
 import { discard, retry, type OutgoingMessage } from '../../stores/outbox'
-import { notify } from '../../stores/ui'
 import type { LightboxImage } from './Lightbox'
+import { MessageActions, ReactionRow, type MessageHandlers } from './MessageActions'
 import { VoicePlayer } from './VoicePlayer'
 
 type Props = {
@@ -23,44 +24,50 @@ type Props = {
   isFound: boolean
   onJump: (id: number) => void
   onOpenImage: (image: LightboxImage) => void
-  onReply: (message: Message) => void
-  onEdit: (message: Message) => void
-  onDelete: (message: Message) => void
-  onReact: (message: Message, emoji: string) => void
-}
+  starred: boolean
+} & MessageHandlers
 
 const bubbleShape = (own: boolean, isLast: boolean) =>
   `rounded-2xl ${isLast ? (own ? 'rounded-br-[5px]' : 'rounded-bl-[5px]') : ''} ${own ? 'bg-own text-own-ink' : 'bg-surface text-ink'}`
 
 export function MessageBubble(props: Props) {
-  const { message, meId, members, isGroup, canDelete, isFirst, isLast, canAct, delivery, isFound, onReact } = props
+  const { message, meId, members, isGroup, canDelete, isFirst, isLast, canAct, delivery, isFound, starred, onReact } = props
   const own = message.user.id === meId
-  const [active, setActive] = useState(false)
-  const [picking, setPicking] = useState(false)
+  // Seul un message qui vient d'arriver s'anime, pas toute la discussion à l'ouverture.
+  const [isFresh] = useState(() => Date.now() - Date.parse(message.created_at) < 4000)
+  const [open, setOpen] = useState<'reactions' | 'menu' | 'sheet' | null>(null)
+  // Le menu s'ouvre vers le haut quand la place manque en dessous.
+  const [upward, setUpward] = useState(false)
   const row = useRef<HTMLLIElement>(null)
 
-  const close = () => {
-    setActive(false)
-    setPicking(false)
-  }
+  const close = () => setOpen(null)
 
-  // Sur écran tactile, toucher ailleurs referme les actions.
+  // Souris et clavier : un clic ailleurs ou « Échap » referme le menu.
   useEffect(() => {
-    if (!active && !picking) return
-    const onPointerDown = (event: PointerEvent) => !row.current?.contains(event.target as Node) && close()
-    const onKeyDown = (event: KeyboardEvent) => event.key === 'Escape' && close()
+    if (open !== 'reactions' && open !== 'menu') return
+    const onPointerDown = (event: PointerEvent) => !row.current?.contains(event.target as Node) && setOpen(null)
+    const onKeyDown = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(null)
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
     }
-  }, [active, picking])
+  }, [open])
 
-  const act = (action: () => void) => () => {
-    close()
-    action()
+  const { offset, ready, handlers } = useMessageGestures({
+    onLongPress: () => setOpen('sheet'),
+    onSlide: canAct ? () => props.onReply(message) : null,
+  })
+
+  const openMenu = (event: MouseEvent<HTMLButtonElement>) => {
+    setUpward(event.currentTarget.getBoundingClientRect().bottom > window.innerHeight - 380)
+    setOpen('menu')
   }
+
+  const menu = { message, own, canAct, canDelete, starred, onClose: close } as const
+  const { onReply, onEdit, onDelete, onForward } = props
+  const actions = { onReply, onEdit, onDelete, onForward, onReact }
 
   const images = message.attachments.filter((file) => file.is_image)
   const voices = message.attachments.filter((file) => file.voice)
@@ -70,24 +77,40 @@ export function MessageBubble(props: Props) {
     <li
       ref={row}
       id={`message-${message.id}`}
-      className={`group relative flex gap-2 rounded-xl ${own ? 'justify-end' : ''} ${isFirst ? 'mt-3' : 'mt-0.5'} ${isFound ? 'found' : ''}`}
+      className={`group relative ${isFresh ? 'rise' : ''} ${open === 'menu' || open === 'reactions' ? 'z-20' : ''} flex gap-2 rounded-xl ${own ? 'justify-end' : ''} ${isFirst ? 'mt-3' : 'mt-0.5'} ${isFound ? 'found' : ''}`}
     >
       {!own && isGroup && <span className="w-8 shrink-0 self-end">{isLast && <Avatar user={message.user} size={32} />}</span>}
 
       <div className={`flex max-w-[85%] min-w-0 flex-col md:max-w-[70%] ${own ? 'items-end' : 'items-start'}`}>
         {!own && isGroup && isFirst && <p className="mb-1 ml-1 text-sm font-semibold text-accent">{message.user.name}</p>}
 
-        <div className="relative max-w-full">
+        <div
+          className={`relative max-w-full ${offset === 0 ? 'transition-transform duration-200' : ''}`}
+          style={offset > 0 ? { transform: `translateX(${offset}px)` } : undefined}
+        >
+          {offset > 0 && (
+            <span
+              className={`absolute top-1/2 -left-11 grid size-8 -translate-y-1/2 place-items-center rounded-full transition-colors ${ready ? 'bg-brand text-white' : 'bg-sunken text-muted'}`}
+              style={{ opacity: Math.min(1, offset / 40) }}
+            >
+              <Icon icon={faReply} size={14} />
+            </span>
+          )}
           {message.deleted ? (
-            <p className="rounded-2xl border border-line px-3.5 py-2 text-muted italic">Message supprimé</p>
+            <p className="flex items-center gap-2 rounded-2xl border border-line px-3.5 py-2 text-muted italic">
+              <Icon icon={faBan} size={13} /> Message supprimé
+            </p>
           ) : (
             <div
-              className={`overflow-hidden ${bubbleShape(own, isLast)}`}
-              onClick={(event) => {
-                const interactive = (event.target as Element).closest('a, button')
-                if (!interactive && window.matchMedia('(hover: none)').matches) setActive((value) => !value)
-              }}
+              className={`pressable overflow-hidden ${bubbleShape(own, isLast)}`}
+              {...handlers}
+              onContextMenu={(event) => window.matchMedia('(hover: none)').matches && event.preventDefault()}
             >
+              {message.forwarded && (
+                <p className={`flex items-center gap-1.5 px-3.5 pt-2 text-xs italic ${own ? 'text-own-muted' : 'text-muted'}`}>
+                  <Icon icon={faShare} size={11} /> Transféré
+                </p>
+              )}
               {message.reply_to && <Quote reply={message.reply_to} own={own} onClick={() => props.onJump(message.reply_to!.id)} />}
               {images.length > 0 && <Images images={images} onOpen={props.onOpenImage} />}
               {voices.map((file) => (
@@ -99,6 +122,7 @@ export function MessageBubble(props: Props) {
               <div className={`px-3.5 pb-2 ${voices.length > 0 ? '-mt-4' : 'pt-2'}`}>
                 {message.body && <Text body={message.body} />}
                 <Meta own={own}>
+                  {starred && <Icon icon={faStar} size={11} label="Important" className="text-coral" />}
                   {message.edited_at && <span>modifié</span>}
                   <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
                   {own && <Ticks status={delivery} />}
@@ -109,64 +133,52 @@ export function MessageBubble(props: Props) {
 
           {!message.deleted && (
             <div
-              className={`absolute -top-9 z-10 flex rounded-lg border border-line bg-surface p-0.5 text-ink shadow-md ${own ? 'right-1' : 'left-1'} ${
-                active || picking
+              className={`absolute -top-9 z-10 flex rounded-xl border border-line bg-surface p-0.5 text-ink shadow-md touch:hidden ${own ? 'right-1' : 'left-1'} ${
+                open
                   ? ''
-                  : 'pointer-events-none opacity-0 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 touch:hidden'
+                  : 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:opacity-100'
               }`}
             >
-              {picking ? (
-                REACTIONS.map((emoji) => (
-                  <button
-                    key={emoji}
-                    type="button"
-                    aria-label={`Réagir avec ${emoji}`}
-                    onClick={act(() => onReact(message, emoji))}
-                    className="grid size-9 place-items-center rounded-md text-xl hover:bg-sunken"
-                  >
-                    {emoji}
-                  </button>
-                ))
+              {open === 'reactions' ? (
+                <ReactionRow
+                  onPick={(emoji) => {
+                    close()
+                    onReact(message, emoji)
+                  }}
+                />
               ) : (
                 <>
                   {canAct && (
                     <>
-                      <Action label="Réagir" onClick={() => setPicking(true)}>
+                      <Action label="Réagir" onClick={() => setOpen('reactions')}>
                         <Icon icon={faFaceSmile} size={17} />
                       </Action>
-                      <Action label="Répondre" onClick={act(() => props.onReply(message))}>
+                      <Action label="Répondre" onClick={() => onReply(message)}>
                         <Icon icon={faReply} size={16} />
                       </Action>
                     </>
                   )}
-                  {message.body && (
-                    <Action
-                      label="Copier le texte"
-                      onClick={act(() =>
-                        navigator.clipboard?.writeText(message.body!).then(
-                          () => notify('Texte copié'),
-                          () => notify("Le texte n'a pas pu être copié."),
-                        ),
-                      )}
-                    >
-                      <Icon icon={faCopy} size={17} />
-                    </Action>
-                  )}
-                  {own && canAct && voices.length === 0 && (
-                    <Action label="Modifier" onClick={act(() => props.onEdit(message))}>
-                      <Icon icon={faPen} size={17} />
-                    </Action>
-                  )}
-                  {canDelete && (
-                    <Action label="Supprimer" danger onClick={act(() => props.onDelete(message))}>
-                      <Icon icon={faTrashCan} size={17} />
-                    </Action>
-                  )}
+                  <Action label="Plus d'actions" expanded={open === 'menu'} onClick={open === 'menu' ? close : openMenu}>
+                    <Icon icon={faEllipsis} size={17} />
+                  </Action>
                 </>
+              )}
+              {open === 'menu' && (
+                <div
+                  className={`pop absolute z-30 w-80 rounded-2xl border border-line bg-surface p-1.5 shadow-xl ${own ? 'right-0' : 'left-0'} ${upward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'}`}
+                >
+                  <MessageActions {...menu} {...actions} />
+                </div>
               )}
             </div>
           )}
         </div>
+
+        {open === 'sheet' && (
+          <Sheet label="Actions sur le message" onClose={close}>
+            <MessageActions {...menu} {...actions} large />
+          </Sheet>
+        )}
 
         {message.reactions.length > 0 && (
           <ul className="mt-1 flex flex-wrap gap-1">
@@ -214,14 +226,14 @@ export function OutgoingBubble({ item, me }: { item: OutgoingMessage; me: Accoun
             {!item.voice &&
               item.files.map((file, index) => (
                 <p key={index} className="flex items-center gap-2 py-0.5">
-                  <Icon icon={faFileLines} size={17} className="shrink-0" aria-hidden="true" />
+                  <Icon icon={faFileLines} size={17} className="shrink-0" />
                   <span className="truncate">{file.name}</span>
                 </p>
               ))}
             {item.body && <Text body={item.body} />}
             {!item.error && (
               <Meta own>
-                <Icon icon={faClock} size={13} aria-hidden="true" /> Envoi…
+                <Icon icon={faClock} size={13} /> Envoi…
               </Meta>
             )}
           </div>
@@ -242,13 +254,16 @@ export function OutgoingBubble({ item, me }: { item: OutgoingMessage; me: Accoun
   )
 }
 
-const Action = ({ label, danger, onClick, children }: { label: string; danger?: boolean; onClick: () => void; children: ReactNode }) => (
+type ActionProps = { label: string; expanded?: boolean; onClick: (event: MouseEvent<HTMLButtonElement>) => void; children: ReactNode }
+
+const Action = ({ label, expanded, onClick, children }: ActionProps) => (
   <button
     type="button"
     aria-label={label}
     title={label}
+    aria-expanded={expanded}
     onClick={onClick}
-    className={`grid size-9 place-items-center rounded-md hover:bg-sunken ${danger ? 'text-danger' : 'text-muted hover:text-ink'}`}
+    className="grid size-9 place-items-center rounded-lg text-muted hover:bg-sunken hover:text-ink"
   >
     {children}
   </button>
@@ -304,7 +319,7 @@ function FileLink({ file, own }: { file: Attachment; own: boolean }) {
       download={file.name}
       className={`mx-1.5 mt-1.5 flex items-center gap-3 rounded-xl px-3 py-2.5 ${own ? 'bg-accent/12 hover:bg-accent/20' : 'bg-sunken hover:brightness-95'}`}
     >
-      <Icon icon={faFileLines} size={24} className="shrink-0" aria-hidden="true" />
+      <Icon icon={fileIcon(file)} size={24} className="shrink-0" />
       <span className="min-w-0">
         <span className="block truncate font-semibold">{file.name}</span>
         <span className={`text-sm ${own ? 'text-own-muted' : 'text-muted'}`}>{formatSize(file.size)}</span>

@@ -3,15 +3,17 @@
 Application de chat en temps réel : messages privés, groupes, messages vocaux, photos et fichiers. Le bouton **Essayer la démo** permet de la découvrir sans créer de compte.
 
 ![Une discussion dans Nexus](docs/apercu.png)
-![Icône de Nexus](docs/nexus-icone-1024.png)
 
 ## Fonctions
 
-- **Messages** : texte, vocaux, images et fichiers, réactions, réponses, modification, suppression, recherche
-- **Statuts** : une coche (envoyé), deux coches (reçu), deux coches bleues (lu), en ligne, en train d'écrire
+- **Messages** : texte, vocaux, images et fichiers, réactions, réponses, transfert, modification, suppression, recherche, messages importants
+- **Statuts** : une coche (envoyé), deux coches (reçu), deux coches bleues (lu), en ligne, en train d'écrire ou d'enregistrer un vocal
 - **Notifications** même quand Nexus est fermé, avec mise en sourdine par conversation
 - **Appli installable** sur téléphone et ordinateur
-- **Groupes** de 100 personnes maximum, avec administrateurs
+- **Groupes** de 100 personnes maximum, avec photo, description et administrateurs
+- **Médias partagés** : photos, fichiers et vocaux de chaque conversation au même endroit
+- **Confidentialité** : présence et confirmations de lecture masquables, suppression du compte
+- **Au doigt** : appui long pour les actions, glissement pour répondre
 - **Comptes** : profil, photo, mot de passe oublié par code à 6 chiffres, blocage d'une personne
 - **Démo** : un compte temporaire par visiteur, supprimé après 24 heures et isolé des vrais comptes
 

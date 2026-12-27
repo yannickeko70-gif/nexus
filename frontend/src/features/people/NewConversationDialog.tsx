@@ -1,7 +1,9 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Dialog, Field } from '../../components/ui'
+import { faCheck, faUser, faUserGroup } from '@fortawesome/free-solid-svg-icons'
+import { Icon } from '../../components/Icon'
+import { Button, Dialog, Field, Notice } from '../../components/ui'
 import { api } from '../../lib/api'
 import { putConversation } from '../../lib/cache'
 import type { Conversation, User } from '../../lib/types'
@@ -36,9 +38,9 @@ export function NewConversationDialog({ onClose }: { onClose: () => void }) {
             type="button"
             aria-pressed={kind === value}
             onClick={() => setKind(value)}
-            className={`min-h-10 rounded-md font-semibold ${kind === value ? 'bg-surface text-ink' : 'text-muted'}`}
+            className={`flex min-h-10 items-center justify-center gap-2 rounded-md font-semibold ${kind === value ? 'bg-surface text-ink' : 'text-muted'}`}
           >
-            {value === 'direct' ? 'Message privé' : 'Groupe'}
+            <Icon icon={value === 'direct' ? faUser : faUserGroup} size={14} /> {value === 'direct' ? 'Message privé' : 'Groupe'}
           </button>
         ))}
       </div>
@@ -53,18 +55,25 @@ export function NewConversationDialog({ onClose }: { onClose: () => void }) {
             create.mutate({ type: 'group', name: name.trim(), user_ids: members.map((user) => user.id) })
           }}
         >
-          <Field label="Nom du groupe" value={name} onChange={(event) => setName(event.target.value)} maxLength={60} />
+          <Field
+            label="Nom du groupe"
+            icon={faUserGroup}
+            placeholder="Vacances, projet, famille…"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            maxLength={60}
+          />
           <PeoplePicker key="group" selected={members} onToggle={toggle} />
           <Button type="submit" className="w-full" busy={create.isPending} disabled={!name.trim() || members.length === 0}>
-            Créer le groupe
+            <Icon icon={faCheck} size={16} /> Créer le groupe
           </Button>
         </form>
       )}
 
       {create.isError && (
-        <p role="alert" className="mt-3 text-danger">
-          {create.error.message}
-        </p>
+        <div className="mt-3">
+          <Notice>{create.error.message}</Notice>
+        </div>
       )}
     </Dialog>
   )

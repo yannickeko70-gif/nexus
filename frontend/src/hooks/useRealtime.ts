@@ -4,7 +4,7 @@ import { api } from '../lib/api'
 import { addMessage, dropConversation, keys, markDelivered, markRead, queryClient, refreshConversation, updateMessage } from '../lib/cache'
 import { disconnectEcho, getEcho } from '../lib/echo'
 import type { Message } from '../lib/types'
-import { addOnline, removeOnline, setConnected, setOnline, startTyping, stopTyping } from '../stores/presence'
+import { addOnline, removeOnline, setConnected, setOnline, startTyping, stopTyping, type Activity } from '../stores/presence'
 
 type Person = { id: number }
 type MessageEvent = { message: Message } | { message_id: number }
@@ -20,7 +20,7 @@ const confirmDelivery = (conversationId?: number) =>
   })
 
 /** Connexion temps réel de la session : à utiliser une seule fois, dans l'écran principal. */
-export function useRealtime(meId: number) {
+export function useRealtime(meId: number, visible: boolean) {
   const navigate = useNavigate()
   const navigateRef = useRef(navigate)
   useEffect(() => {
@@ -43,7 +43,10 @@ export function useRealtime(meId: number) {
         const message = await fullMessage(event)
         if (message) updateMessage(message)
       })
-      .listen('.conversation.changed', (event: { conversation_id: number }) => refreshConversation(event.conversation_id))
+      .listen('.conversation.changed', (event: { conversation_id: number; reload?: boolean }) => {
+        void refreshConversation(event.conversation_id)
+        if (event.reload) void queryClient.invalidateQueries({ queryKey: keys.messages(event.conversation_id) })
+      })
       .listen('.conversation.read', (event: { conversation_id: number; user_id: number; message_id: number }) =>
         markRead(event.conversation_id, event.user_id, event.message_id, meId),
       )
@@ -55,11 +58,14 @@ export function useRealtime(meId: number) {
         if (window.location.pathname === `/c/${event.conversation_id}`) navigateRef.current('/', { replace: true })
       })
 
-    echo
-      .join('online')
-      .here((people: Person[]) => setOnline(people.map((person) => person.id)))
-      .joining((person: Person) => addOnline(person.id))
-      .leaving((person: Person) => removeOnline(person.id))
+    // Qui masque sa présence ne voit pas non plus celle des autres.
+    if (visible) {
+      echo
+        .join('online')
+        .here((people: Person[]) => setOnline(people.map((person) => person.id)))
+        .joining((person: Person) => addOnline(person.id))
+        .leaving((person: Person) => removeOnline(person.id))
+    }
 
     const { connection } = echo.connector.pusher
     let wasConnected = false
@@ -91,21 +97,21 @@ export function useRealtime(meId: number) {
       setConnected(true)
       setOnline([])
     }
-  }, [meId])
+  }, [meId, visible])
 }
 
 /** Rejoint la conversation ouverte et renvoie la fonction qui signale « j'écris ». */
 export function useTyping(conversationId: number, meId: number) {
-  const whisper = useRef<() => void>(() => {})
+  const whisper = useRef<(activity: Activity) => void>(() => {})
   const lastSent = useRef(0)
 
   useEffect(() => {
     const echo = getEcho()
     const channel = echo.join(`conversation.${conversationId}`)
-    channel.listenForWhisper('typing', (person: Person) => {
-      if (person.id !== meId) startTyping(conversationId, person.id)
+    channel.listenForWhisper('typing', (person: Person & { activity?: Activity }) => {
+      if (person.id !== meId) startTyping(conversationId, person.id, person.activity === 'voice' ? 'voice' : 'text')
     })
-    whisper.current = () => channel.whisper('typing', { id: meId })
+    whisper.current = (activity) => channel.whisper('typing', { id: meId, activity })
     lastSent.current = 0
 
     return () => {
@@ -114,9 +120,9 @@ export function useTyping(conversationId: number, meId: number) {
     }
   }, [conversationId, meId])
 
-  return useCallback(() => {
+  return useCallback((activity: Activity = 'text') => {
     if (Date.now() - lastSent.current < 2000) return
     lastSent.current = Date.now()
-    whisper.current()
+    whisper.current(activity)
   }, [])
 }

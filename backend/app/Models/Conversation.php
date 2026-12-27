@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['type', 'name', 'direct_key', 'created_by', 'last_message_at'])]
+#[Fillable(['type', 'name', 'direct_key', 'created_by', 'last_message_at', 'avatar_path', 'description'])]
 class Conversation extends Model
 {
     public const DIRECT = 'direct';
@@ -19,6 +19,8 @@ class Conversation extends Model
 
     /** Réglages et progression de chaque membre. */
     public const PIVOT = ['role', 'last_read_message_id', 'last_delivered_message_id', 'pinned_at', 'muted_until'];
+
+    protected $attributes = ['avatar_path' => null, 'description' => null];
 
     protected function casts(): array
     {

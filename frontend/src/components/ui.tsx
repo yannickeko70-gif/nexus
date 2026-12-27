@@ -1,8 +1,9 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faCheck, faEye, faEyeSlash, faXmark } from '@fortawesome/free-solid-svg-icons'
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
+import { faCheck, faCircleExclamation, faEye, faEyeSlash, faLock, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from './Icon'
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ComponentProps, type ReactNode } from 'react'
-import type { User } from '../lib/types'
+import type { Conversation, User } from '../lib/types'
 import { usePresence } from '../stores/presence'
 
 const AVATAR_COLORS = ['#3949d1', '#0f7b8a', '#8a3fd1', '#c23b78', '#1f6fd6', '#2c7a55', '#b4562a', '#5b56c9']
@@ -42,9 +43,22 @@ export function Avatar({ user, size = 44, showStatus = false }: AvatarProps) {
   )
 }
 
-/** Avatar d'un groupe : ses deux premiers membres superposés. */
-export function GroupAvatar({ members, size = 44 }: { members: AvatarProps['user'][]; size?: number }) {
-  const [first, second] = members
+/** L'autre personne, la photo du groupe, ou à défaut ses deux premiers membres superposés. */
+export function ConversationAvatar({
+  conversation,
+  meId,
+  size = 44,
+  showStatus,
+}: {
+  conversation: Conversation
+  meId: number
+  size?: number
+  showStatus?: boolean
+}) {
+  const [first, second] = conversation.members.filter((member) => member.id !== meId)
+  if (conversation.type === 'direct' && first) return <Avatar user={first} size={size} showStatus={showStatus} />
+  if (conversation.avatar_url)
+    return <Avatar user={{ id: conversation.id, name: conversation.name ?? 'Groupe', avatar_url: conversation.avatar_url }} size={size} />
   if (!second) return first ? <Avatar user={first} size={size} /> : null
   return (
     <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
@@ -90,9 +104,9 @@ export function IconButton({ label, className = '', ...props }: ButtonHTMLAttrib
   )
 }
 
-type FieldProps = ComponentProps<'input'> & { label: string; error?: string; hint?: string; trailing?: ReactNode }
+type FieldProps = ComponentProps<'input'> & { label: string; error?: string; hint?: string; icon?: IconDefinition; trailing?: ReactNode }
 
-export function Field({ label, error, hint, trailing, ...props }: FieldProps) {
+export function Field({ label, error, hint, icon, trailing, ...props }: FieldProps) {
   const id = useId()
   const note = error ?? hint
   return (
@@ -100,10 +114,17 @@ export function Field({ label, error, hint, trailing, ...props }: FieldProps) {
       <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">
         {label}
       </label>
-      <div className="relative">
+      <div className="group/field relative">
+        {icon && (
+          <span
+            className={`pointer-events-none absolute inset-y-0 left-0 grid w-11 place-items-center transition-colors ${error ? 'text-danger' : 'text-muted group-focus-within/field:text-accent'}`}
+          >
+            <Icon icon={icon} size={16} />
+          </span>
+        )}
         <input
           id={id}
-          className={`field ${trailing ? 'pr-12' : ''}`}
+          className={`field ${icon ? 'pl-11' : ''} ${trailing ? 'pr-12' : ''} ${error ? 'border-danger' : ''}`}
           aria-invalid={error ? true : undefined}
           aria-describedby={note ? `${id}-note` : undefined}
           {...props}
@@ -111,15 +132,16 @@ export function Field({ label, error, hint, trailing, ...props }: FieldProps) {
         {trailing}
       </div>
       {note && (
-        <p id={`${id}-note`} className={`mt-1.5 text-sm ${error ? 'text-danger' : 'text-muted'}`}>
-          {note}
+        <p id={`${id}-note`} className={`mt-1.5 flex items-start gap-1.5 text-sm ${error ? 'text-danger' : 'text-muted'}`}>
+          {error && <Icon icon={faCircleExclamation} size={13} className="mt-[3px]" />}
+          <span>{note}</span>
         </p>
       )}
     </div>
   )
 }
 
-export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Dialog({ title, onClose, wide = false, children }: { title: string; onClose: () => void; wide?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -138,7 +160,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
         onClose()
       }}
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
-      className="w-[min(30rem,calc(100vw-2rem))] max-h-[min(44rem,calc(100dvh-2rem))] rounded-2xl bg-surface text-ink"
+      className={`pop ${wide ? 'w-[min(46rem,calc(100vw-2rem))]' : 'w-[min(30rem,calc(100vw-2rem))]'} max-h-[min(44rem,calc(100dvh-2rem))] rounded-2xl bg-surface text-ink`}
     >
       <div className="flex max-h-[inherit] flex-col">
         <header className="flex items-center justify-between gap-4 py-3 pr-3 pl-5">
@@ -156,6 +178,56 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
 }
 
 type ConfirmProps = { title: string; text: string; action: string; onConfirm: () => void; onClose: () => void }
+
+/** Panneau qui monte du bas de l'écran, pour les actions au doigt. */
+export function Sheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const dialog = ref.current
+    if (dialog && !dialog.open) dialog.showModal()
+    return () => dialog?.close()
+  }, [])
+
+  return (
+    <dialog
+      ref={ref}
+      aria-label={label}
+      onCancel={(event) => {
+        event.preventDefault()
+        onClose()
+      }}
+      onClick={(event) => event.target === event.currentTarget && onClose()}
+      className="sheet mx-auto mt-auto mb-0 w-full max-w-lg rounded-t-3xl bg-surface text-ink"
+    >
+      <div className="px-3 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <span className="mx-auto mb-3 block h-1 w-10 rounded-full bg-line" />
+        {children}
+      </div>
+    </dialog>
+  )
+}
+
+export function Notice({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="flex items-start gap-2.5 rounded-xl bg-danger/10 px-3.5 py-2.5 text-danger">
+      <Icon icon={faCircleExclamation} className="mt-[3px]" /> <span>{children}</span>
+    </p>
+  )
+}
+
+/** Écran vide : une icône, une phrase, et si possible quoi faire. */
+export function EmptyState({ icon, title, children }: { icon: IconDefinition; title: string; children?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
+      <span className="tile mb-1 grid size-14 place-items-center bg-accent/12 text-accent">
+        <Icon icon={icon} size={24} />
+      </span>
+      <p className="font-semibold">{title}</p>
+      {children && <div className="max-w-xs text-sm text-muted">{children}</div>}
+    </div>
+  )
+}
 
 export function Confirm({ title, text, action, onConfirm, onClose }: ConfirmProps) {
   return (
@@ -220,12 +292,13 @@ export function Ticks({ status, size = 13 }: { status: Delivery; size?: number }
   )
 }
 
-export function PasswordField(props: Omit<ComponentProps<typeof Field>, 'type' | 'trailing'> & { startVisible?: boolean }) {
+export function PasswordField(props: Omit<ComponentProps<typeof Field>, 'type' | 'trailing' | 'icon'> & { startVisible?: boolean }) {
   const { startVisible = false, ...field } = props
   const [visible, setVisible] = useState(startVisible)
   return (
     <Field
       {...field}
+      icon={faLock}
       type={visible ? 'text' : 'password'}
       autoCapitalize="none"
       spellCheck={false}

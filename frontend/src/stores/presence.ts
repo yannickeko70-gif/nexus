@@ -1,12 +1,14 @@
 import { create } from 'zustand'
 
+export type Activity = 'text' | 'voice'
+
 type Presence = {
   connected: boolean
   online: Set<number>
   /** Heure de départ des personnes vues en ligne pendant cette session. */
   lastSeen: Record<number, string>
-  /** Personnes en train d'écrire dans la conversation ouverte. */
-  typing: Record<number, number[]>
+  /** Par conversation : qui écrit, ou enregistre un message vocal. */
+  typing: Record<number, Record<number, Activity>>
 }
 
 export const usePresence = create<Presence>(() => ({ connected: true, online: new Set(), lastSeen: {}, typing: {} }))
@@ -31,14 +33,14 @@ const timers = new Map<string, ReturnType<typeof setTimeout>>()
 export function stopTyping(conversationId: number, userId: number) {
   clearTimeout(timers.get(`${conversationId}:${userId}`))
   setState((state) => {
-    const current = state.typing[conversationId]
-    if (!current?.includes(userId)) return state
-    return { typing: { ...state.typing, [conversationId]: current.filter((id) => id !== userId) } }
+    if (!state.typing[conversationId]?.[userId]) return state
+    const { [userId]: _, ...others } = state.typing[conversationId]
+    return { typing: { ...state.typing, [conversationId]: others } }
   })
 }
 
-/** Le signal est répété tant que la personne écrit : sans nouvelle pendant 4 s, on l'efface. */
-export function startTyping(conversationId: number, userId: number) {
+/** Le signal est répété tant que la personne écrit ou enregistre : sans nouvelle pendant 4 s, on l'efface. */
+export function startTyping(conversationId: number, userId: number, activity: Activity = 'text') {
   const key = `${conversationId}:${userId}`
   clearTimeout(timers.get(key))
   timers.set(
@@ -46,7 +48,8 @@ export function startTyping(conversationId: number, userId: number) {
     setTimeout(() => stopTyping(conversationId, userId), 4000),
   )
   setState((state) => {
-    const current = state.typing[conversationId] ?? []
-    return current.includes(userId) ? state : { typing: { ...state.typing, [conversationId]: [...current, userId] } }
+    const current = state.typing[conversationId]
+    if (current?.[userId] === activity) return state
+    return { typing: { ...state.typing, [conversationId]: { ...current, [userId]: activity } } }
   })
 }

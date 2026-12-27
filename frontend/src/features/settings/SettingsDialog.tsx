@@ -1,157 +1,135 @@
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
+import {
+  faArrowLeft,
+  faBell,
+  faChevronRight,
+  faCircleHalfStroke,
+  faEye,
+  faPalette,
+  faRightFromBracket,
+  faShieldHalved,
+  faUser,
+  faMoon,
+  faSun,
+} from '@fortawesome/free-solid-svg-icons'
 import { useMutation } from '@tanstack/react-query'
-import { faCamera, faRightFromBracket } from '@fortawesome/free-solid-svg-icons'
+import { useState, type ReactNode } from 'react'
 import { Icon } from '../../components/Icon'
-import { useRef, type FormEvent } from 'react'
-import { Avatar, Button, Dialog, Field, PasswordField } from '../../components/ui'
-import { logout, setAccount, useMe } from '../../hooks/useAuth'
-import { api, ApiError } from '../../lib/api'
-import { keys, queryClient } from '../../lib/cache'
-import { shrinkImage } from '../../lib/images'
+import { Avatar, Button, Dialog, EmptyState, IconButton } from '../../components/ui'
+import { logout, useMe } from '../../hooks/useAuth'
 import type { Account } from '../../lib/types'
+import { notifyError, setTheme, useUi, type Theme } from '../../stores/ui'
 import { DeviceSettings } from './DeviceSettings'
-import { BlockedPeople } from './BlockedPeople'
-import { notify, notifyError, setTheme, useUi, type Theme } from '../../stores/ui'
+import { PrivacySettings } from './PrivacySettings'
+import { ProfileSettings } from './ProfileSettings'
+import { SecuritySettings } from './SecuritySettings'
 
-const THEMES: { value: Theme; label: string }[] = [
-  { value: 'system', label: 'Automatique' },
-  { value: 'light', label: 'Clair' },
-  { value: 'dark', label: 'Sombre' },
+const THEMES: { value: Theme; label: string; icon: IconDefinition }[] = [
+  { value: 'system', label: 'Automatique', icon: faCircleHalfStroke },
+  { value: 'light', label: 'Clair', icon: faSun },
+  { value: 'dark', label: 'Sombre', icon: faMoon },
 ]
 
-const fieldsOf = (error: Error | null) => (error instanceof ApiError ? error.fields : {})
+type Section = { id: string; label: string; summary: string; icon: IconDefinition; render: (me: Account) => ReactNode; guests?: boolean }
+
+const SECTIONS: Section[] = [
+  { id: 'profile', label: 'Profil', summary: 'Ta photo, ton nom, ta bio', icon: faUser, guests: true, render: (me) => <ProfileSettings me={me} /> },
+  {
+    id: 'notifications',
+    label: 'Notifications',
+    summary: 'Être prévenu sur cet appareil',
+    icon: faBell,
+    render: (me) => (
+      <>
+        <DeviceSettings publicKey={me.push_key} />
+        {!me.push_key && (
+          <EmptyState icon={faBell} title="Notifications indisponibles">
+            Elles ne sont pas encore activées sur ce serveur.
+          </EmptyState>
+        )}
+      </>
+    ),
+  },
+  { id: 'appearance', label: 'Apparence', summary: 'Thème clair ou sombre', icon: faPalette, guests: true, render: () => <Appearance /> },
+  { id: 'privacy', label: 'Confidentialité', summary: 'Ce que les autres voient de toi', icon: faEye, render: (me) => <PrivacySettings me={me} /> },
+  { id: 'security', label: 'Sécurité', summary: 'Mot de passe et compte', icon: faShieldHalved, render: (me) => <SecuritySettings me={me} /> },
+]
 
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const me = useMe()
-  const theme = useUi((state) => state.theme)
-  const fileInput = useRef<HTMLInputElement>(null)
-  const passwordForm = useRef<HTMLFormElement>(null)
-
-  const saved = (account: Account) => {
-    setAccount(account)
-    // Mon nom et ma photo apparaissent aussi dans les conversations.
-    void queryClient.invalidateQueries({ queryKey: keys.conversations })
-    void queryClient.invalidateQueries({ queryKey: ['messages'] })
-    notify('Profil enregistré')
-  }
-
-  const profile = useMutation({
-    mutationFn: (values: object) => api.patch<Account>('/user', values),
-    onSuccess: saved,
-  })
-  const avatar = useMutation({
-    mutationFn: async (original: File) => {
-      // Une photo de téléphone est bien trop grande pour un avatar.
-      const file = await shrinkImage(original, 640, 150 * 1024)
-      if (file.size > 2 * 1024 * 1024) throw new Error('Choisis une photo de moins de 2 Mo.')
-      const form = new FormData()
-      form.append('avatar', file)
-      return api.post<Account>('/user/avatar', form)
-    },
-    onSuccess: saved,
-    onError: notifyError,
-  })
-  const password = useMutation({
-    mutationFn: (values: object) => api.put<void>('/user/password', values),
-    onSuccess: () => {
-      passwordForm.current?.reset()
-      notify('Mot de passe modifié')
-    },
-  })
   const signOut = useMutation({ mutationFn: logout, onError: notifyError })
-
-  const submit = (mutation: { mutate: (values: object) => void }) => (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    mutation.mutate(Object.fromEntries(new FormData(event.currentTarget)))
-  }
-
-  const profileErrors = fieldsOf(profile.error)
-  const passwordErrors = fieldsOf(password.error)
-  const otherError = [profile.error, password.error].find((error) => error && Object.keys(fieldsOf(error)).length === 0)
+  // Sur téléphone, la liste des rubriques s'affiche d'abord ; sur ordinateur, elle reste à gauche.
+  const [openId, setOpenId] = useState<string | null>(null)
+  const sections = SECTIONS.filter((section) => section.guests || !me.is_guest)
+  const section = sections.find((item) => item.id === openId) ?? sections[0]
 
   return (
-    <Dialog title="Réglages" onClose={onClose}>
-      <div className="space-y-8">
-        {otherError && (
-          <p role="alert" className="text-danger">
-            {otherError.message}
-          </p>
-        )}
-
-        <form onSubmit={submit(profile)} className="space-y-4">
-          <div className="flex items-center gap-4">
-            <Avatar user={me} size={72} />
-            <Button variant="quiet" busy={avatar.isPending} onClick={() => fileInput.current?.click()}>
-              <Icon icon={faCamera} size={18} aria-hidden="true" /> Changer la photo
-            </Button>
-            <input
-              ref={fileInput}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              hidden
-              onChange={(event) => {
-                const file = event.target.files?.[0]
-                event.target.value = ''
-                if (file) avatar.mutate(file)
-              }}
-            />
+    <Dialog title="Réglages" onClose={onClose} wide>
+      <div className="sm:grid sm:min-h-[28rem] sm:grid-cols-[13.5rem_1fr] sm:gap-7">
+        <div className={`flex-col sm:flex ${openId ? 'hidden' : 'flex'}`}>
+          <div className="mb-3 flex items-center gap-3 rounded-2xl bg-sunken p-3">
+            <Avatar user={me} size={44} />
+            <span className="min-w-0">
+              <span className="block truncate font-semibold">{me.name}</span>
+              <span className="block truncate text-sm text-muted">@{me.username}</span>
+            </span>
           </div>
-          <Field label="Nom" name="name" defaultValue={me.name} maxLength={60} required error={profileErrors.name} />
-          <Field label="Pseudo" name="username" defaultValue={me.username} maxLength={30} required error={profileErrors.username} />
-          <Field label="Bio" name="bio" defaultValue={me.bio ?? ''} maxLength={160} error={profileErrors.bio} />
-          <Button type="submit" busy={profile.isPending}>
-            Enregistrer le profil
-          </Button>
-        </form>
-
-        <DeviceSettings publicKey={me.push_key} />
-
-        <fieldset>
-          <legend className="mb-2 text-sm font-semibold">Apparence</legend>
-          <div className="grid grid-cols-3 gap-1 rounded-lg bg-sunken p-1">
-            {THEMES.map(({ value, label }) => (
+          <nav aria-label="Rubriques des réglages" className="space-y-0.5">
+            {sections.map((item) => (
               <button
-                key={value}
+                key={item.id}
                 type="button"
-                aria-pressed={theme === value}
-                onClick={() => setTheme(value)}
-                className={`min-h-10 rounded-md text-sm font-semibold ${theme === value ? 'bg-surface text-ink' : 'text-muted'}`}
+                aria-current={item === section ? 'true' : undefined}
+                onClick={() => setOpenId(item.id)}
+                className={`flex min-h-13 w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-sunken sm:min-h-11 ${item === section ? 'sm:bg-accent/12 sm:text-accent' : ''}`}
               >
-                {label}
+                <Icon icon={item.icon} size={17} className={item === section ? 'text-accent' : 'text-accent sm:text-muted'} />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{item.label}</span>
+                  <span className="block truncate text-sm text-muted sm:hidden">{item.summary}</span>
+                </span>
+                <Icon icon={faChevronRight} size={13} className="text-muted sm:hidden" />
               </button>
             ))}
-          </div>
-        </fieldset>
+          </nav>
+          <Button variant="danger" className="mt-6 w-full sm:mt-auto" busy={signOut.isPending} onClick={() => signOut.mutate()}>
+            <Icon icon={faRightFromBracket} size={16} /> {me.is_guest ? 'Quitter la démo' : 'Se déconnecter'}
+          </Button>
+        </div>
 
-        {!me.is_guest && <BlockedPeople />}
-
-        {!me.is_guest && (
-          <form ref={passwordForm} onSubmit={submit(password)} className="space-y-4">
-            <input type="text" name="username" autoComplete="username" value={me.email} readOnly hidden />
-            <PasswordField
-              label="Mot de passe actuel"
-              name="current_password"
-              autoComplete="current-password"
-              required
-              error={passwordErrors.current_password}
-            />
-            <PasswordField
-              label="Nouveau mot de passe"
-              name="password"
-              autoComplete="new-password"
-              required
-              hint="8 caractères minimum."
-              error={passwordErrors.password}
-            />
-            <Button type="submit" variant="quiet" busy={password.isPending}>
-              Changer le mot de passe
-            </Button>
-          </form>
-        )}
-
-        <Button variant="danger" className="w-full" busy={signOut.isPending} onClick={() => signOut.mutate()}>
-          <Icon icon={faRightFromBracket} size={18} aria-hidden="true" /> {me.is_guest ? 'Quitter la démo' : 'Se déconnecter'}
-        </Button>
+        <section aria-label={section.label} className={`min-w-0 sm:block ${openId ? '' : 'hidden'}`}>
+          <header className="mb-5 flex items-center gap-1">
+            <IconButton label="Revenir aux rubriques" onClick={() => setOpenId(null)} className="-ml-2 text-muted hover:bg-sunken sm:hidden">
+              <Icon icon={faArrowLeft} />
+            </IconButton>
+            <h3 className="text-lg font-bold tracking-tight">{section.label}</h3>
+          </header>
+          {section.render(me)}
+        </section>
       </div>
     </Dialog>
+  )
+}
+
+function Appearance() {
+  const theme = useUi((state) => state.theme)
+  return (
+    <fieldset>
+      <legend className="mb-3 text-muted">Choisis ce qui repose le plus tes yeux. « Automatique » suit ton appareil.</legend>
+      <div className="grid grid-cols-3 gap-2">
+        {THEMES.map(({ value, label, icon }) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={theme === value}
+            onClick={() => setTheme(value)}
+            className={`flex flex-col items-center gap-2 rounded-2xl border px-2 py-4 text-sm font-semibold ${theme === value ? 'border-accent bg-accent/10 text-accent' : 'border-line text-muted hover:bg-sunken'}`}
+          >
+            <Icon icon={icon} size={20} />
+            {label}
+          </button>
+        ))}
+      </div>
+    </fieldset>
   )
 }

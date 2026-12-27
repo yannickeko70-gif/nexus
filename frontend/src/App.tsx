@@ -1,3 +1,5 @@
+import { faCircleCheck, faCircleExclamation, faCircleInfo } from '@fortawesome/free-solid-svg-icons'
+import { Icon } from './components/Icon'
 import { useEffect, useRef } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useMatch, useNavigate } from 'react-router-dom'
 import { Button, Logo } from './components/ui'
@@ -38,8 +40,8 @@ function Session() {
     return (
       <div className="grid h-full place-content-center justify-items-center gap-4 p-6 text-center">
         <Logo size={56} />
-        <h1 className="text-2xl">Le serveur est injoignable</h1>
-        <p className="max-w-sm text-muted">Vérifie ta connexion et que l'API est bien lancée, puis réessaie.</p>
+        <h1 className="text-2xl">Petit souci de connexion</h1>
+        <p className="max-w-sm text-muted">On n'arrive pas à joindre Nexus. Vérifie ta connexion, puis réessaie.</p>
         <Button onClick={() => refetch()}>Réessayer</Button>
       </div>
     )
@@ -66,7 +68,7 @@ function Session() {
 /** Sur mobile, un seul volet à la fois : la liste, ou la conversation. */
 function Shell() {
   const me = useMe()
-  useRealtime(me.id)
+  useRealtime(me.id, !me.hide_last_seen)
   const inConversation = useMatch('/c/:id') !== null
   const { data: conversations = [] } = useConversations()
   // Les conversations en sourdine gardent leur compteur, mais ne réclament pas l'attention.
@@ -115,6 +117,8 @@ function Shell() {
   )
 }
 
+const TOAST_ICONS = { success: faCircleCheck, error: faCircleExclamation, info: faCircleInfo }
+
 function Toast() {
   const toast = useUi((state) => state.toast)
   const ref = useRef<HTMLDivElement>(null)
@@ -132,9 +136,14 @@ function Toast() {
       ref={ref}
       popover="manual"
       role="status"
-      className="pointer-events-none fixed inset-auto top-4 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl bg-ink px-4 py-3 text-ground shadow-lg"
+      className="rise pointer-events-none fixed inset-auto top-4 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl bg-ink px-4 py-3 text-ground shadow-lg"
     >
-      {toast?.text}
+      {toast && (
+        <span className="flex items-center gap-2.5">
+          <Icon icon={TOAST_ICONS[toast.kind]} size={17} />
+          {toast.text}
+        </span>
+      )}
     </div>
   )
 }

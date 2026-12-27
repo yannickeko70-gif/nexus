@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['conversation_id', 'user_id', 'reply_to_id', 'type', 'body', 'client_id', 'edited_at', 'deleted_at'])]
+#[Fillable(['conversation_id', 'user_id', 'reply_to_id', 'type', 'body', 'client_id', 'edited_at', 'deleted_at', 'forwarded'])]
 class Message extends Model
 {
     public const TEXT = 'text';
@@ -26,11 +26,12 @@ class Message extends Model
         'reply_to_id' => null,
         'edited_at' => null,
         'deleted_at' => null,
+        'forwarded' => false,
     ];
 
     protected function casts(): array
     {
-        return ['edited_at' => 'datetime', 'deleted_at' => 'datetime'];
+        return ['edited_at' => 'datetime', 'deleted_at' => 'datetime', 'forwarded' => 'boolean'];
     }
 
     public function conversation(): BelongsTo

@@ -1,4 +1,4 @@
-import { faCheck, faFaceSmile, faFileLines, faMicrophone, faPaperPlane, faPaperclip, faTrashCan, faXmark } from '@fortawesome/free-solid-svg-icons'
+import { faCheck, faFaceSmile, faMicrophone, faPaperPlane, faPaperclip, faPen, faReply, faTrashCan, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from '../../components/Icon'
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import { IconButton } from '../../components/ui'
@@ -6,6 +6,7 @@ import { useRecorder } from '../../hooks/useRecorder'
 import { api } from '../../lib/api'
 import { updateMessage } from '../../lib/cache'
 import { EMOJIS, FILE_EXTENSIONS, MAX_FILES, MAX_TOTAL_SIZE, MAX_MESSAGE_LENGTH } from '../../lib/constants'
+import { fileIcon } from '../../lib/fileIcon'
 import { shrinkImage } from '../../lib/images'
 import { formatDuration, formatSize, messagePreview } from '../../lib/format'
 import type { Account, Message, ReplyPreview } from '../../lib/types'
@@ -21,7 +22,7 @@ type Props = {
   me: Account
   mode: ComposerMode
   onModeChange: (mode: ComposerMode) => void
-  onTyping: () => void
+  onTyping: (activity?: 'text' | 'voice') => void
 }
 
 const replyPreview = (mode: ComposerMode): ReplyPreview | null => {
@@ -161,11 +162,19 @@ export function Composer({ ref, conversationId, me, mode, onModeChange, onTyping
 
   const recorder = useRecorder()
 
+  const isRecording = recorder.isRecording
+  useEffect(() => {
+    if (!isRecording) return
+    onTyping('voice')
+    const timer = setInterval(() => onTyping('voice'), 2100)
+    return () => clearInterval(timer)
+  }, [isRecording, onTyping])
+
   const startVoice = () => recorder.start().catch(notifyError)
 
   const sendVoice = async () => {
     const recording = await recorder.stop()
-    if (!recording) return notify('Ce message vocal est trop court.')
+    if (!recording) return notify('Trop court ! Garde le micro au moins une seconde.')
     send({ conversation_id: conversationId, body: '', files: [recording.file], voice: recording.voice, reply_to: replyPreview(mode) }, me)
     onModeChange(null)
   }
@@ -205,6 +214,7 @@ export function Composer({ ref, conversationId, me, mode, onModeChange, onTyping
         {mode && (
           <div className="mb-2 flex items-center gap-3 rounded-lg bg-sunken py-1 pr-1 pl-3">
             <p className="min-w-0 flex-1 truncate text-sm">
+              <Icon icon={mode.type === 'edit' ? faPen : faReply} size={13} className="mr-2 text-accent" />
               <span className="font-semibold">{mode.type === 'edit' ? 'Modifier le message' : `Répondre à ${mode.message.user.name}`}</span>{' '}
               <span className="text-muted">{messagePreview(mode.message)}</span>
             </p>
@@ -295,7 +305,7 @@ export function Composer({ ref, conversationId, me, mode, onModeChange, onTyping
                 void addFiles([...event.clipboardData.files])
               }}
               aria-label="Message"
-              placeholder="Écris un message"
+              placeholder="Écris un message…"
               className="mx-1 max-h-40 min-w-0 flex-1 resize-none rounded-xl bg-sunken px-3.5 py-2 text-base leading-6 outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-accent"
             />
 
@@ -364,7 +374,7 @@ function FilePreview({ file, onRemove }: { file: File; onRemove: () => void }) {
       {url ? (
         <img src={url} alt="" className="size-10 rounded-md object-cover" />
       ) : (
-        <Icon icon={faFileLines} size={24} className="mx-2 text-muted" aria-hidden="true" />
+        <Icon icon={fileIcon(file)} size={24} className="mx-2 text-accent" aria-hidden="true" />
       )}
       <span className="max-w-36 text-sm">
         <span className="block truncate font-medium">{file.name}</span>

@@ -1,7 +1,8 @@
-import { faArrowDown } from '@fortawesome/free-solid-svg-icons'
+import { faArrowDown, faCircleInfo, faHandPeace, faMicrophone } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from '../../components/Icon'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Button } from '../../components/ui'
+import { Button, EmptyState } from '../../components/ui'
+import { useStars } from '../../hooks/useStars'
 import { useMessages } from '../../hooks/useChat'
 import { api } from '../../lib/api'
 import { markRead } from '../../lib/cache'
@@ -12,6 +13,7 @@ import { useOutbox } from '../../stores/outbox'
 import { usePresence } from '../../stores/presence'
 import { notify, notifyError } from '../../stores/ui'
 import { Lightbox, type LightboxImage } from './Lightbox'
+import type { MessageHandlers } from './MessageActions'
 import { MessageBubble, OutgoingBubble } from './MessageBubble'
 
 type Props = {
@@ -20,11 +22,7 @@ type Props = {
   /** Message à montrer, venu de la recherche. « key » change à chaque clic. */
   jump: { id: number; key: string } | null
   isAdmin: boolean
-  onReply: (message: Message) => void
-  onEdit: (message: Message) => void
-  onDelete: (message: Message) => void
-  onReact: (message: Message, emoji: string) => void
-}
+} & MessageHandlers
 
 const GROUP_GAP = 5 * 60_000
 
@@ -40,6 +38,8 @@ const follows = (previous: Message | undefined, message: Message) =>
 
 export function MessageList({ conversation, me: account, jump, isAdmin, ...actions }: Props) {
   const meId = account.id
+  const { data: stars } = useStars()
+  const starredIds = useMemo(() => new Set(stars?.map((message) => message.id)), [stars])
   const { data, isPending, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useMessages(conversation.id)
   const messages = useMemo(() => data?.pages.flatMap((page) => page.data).reverse() ?? [], [data])
 
@@ -215,7 +215,11 @@ export function MessageList({ conversation, me: account, jump, isAdmin, ...actio
             </div>
           )}
           {data && messages.length === 0 && outgoing.length === 0 && (
-            <p className="my-auto text-center text-muted">Aucun message pour l'instant. Dis bonjour !</p>
+            <div className="my-auto">
+              <EmptyState icon={faHandPeace} title="C'est le début de votre conversation">
+                Lance-toi, un simple « salut » suffit.
+              </EmptyState>
+            </div>
           )}
 
           <ol role="log" aria-label="Messages">
@@ -234,7 +238,9 @@ export function MessageList({ conversation, me: account, jump, isAdmin, ...actio
                     </li>
                   )}
                   {message.type === 'system' ? (
-                    <li className="my-3 text-center text-sm text-muted">{message.body}</li>
+                    <li className="my-3 flex items-center justify-center gap-2 text-center text-sm text-muted">
+                      <Icon icon={faCircleInfo} size={12} /> {message.body}
+                    </li>
                   ) : (
                     <MessageBubble
                       message={message}
@@ -246,6 +252,7 @@ export function MessageList({ conversation, me: account, jump, isAdmin, ...actio
                       isLast={!messages[index + 1] || !follows(message, messages[index + 1])}
                       canAct={conversation.write_block === null}
                       delivery={deliveryOf(message, conversation, meId)}
+                      starred={starredIds.has(message.id)}
                       isFound={foundId === message.id}
                       onJump={jumpTo}
                       onOpenImage={setImage}
@@ -287,18 +294,25 @@ export function MessageList({ conversation, me: account, jump, isAdmin, ...actio
 function TypingIndicator({ conversation }: { conversation: Conversation }) {
   const typing = usePresence((state) => state.typing[conversation.id])
   // Le signal vient du navigateur de l'autre : on ne montre que de vrais membres.
-  const people = conversation.members.filter((member) => typing?.includes(member.id))
+  const people = conversation.members.filter((member) => typing?.[member.id])
+  const recording = people.length > 0 && people.every((member) => typing[member.id] === 'voice')
+  const verb = recording ? (people.length > 1 ? 'enregistrent' : 'enregistre') : people.length > 1 ? 'écrivent' : 'écrit'
 
   return (
     <div className="h-6 pt-1.5 text-sm text-muted" aria-live="polite">
       {people.length > 0 && (
         <span className="flex items-center gap-2">
-          <span className="flex gap-1" aria-hidden="true">
-            {[0, 1, 2].map((dot) => (
-              <span key={dot} className="typing-dot size-1.5 rounded-full bg-accent" style={{ animationDelay: `${dot * 0.15}s` }} />
-            ))}
-          </span>
-          {listNames(people.map(firstName))} {people.length > 1 ? 'écrivent' : 'écrit'}…
+          {recording ? (
+            <Icon icon={faMicrophone} size={14} className="recording text-coral" />
+          ) : (
+            <span className="flex gap-1" aria-hidden="true">
+              {[0, 1, 2].map((dot) => (
+                <span key={dot} className="typing-dot size-1.5 rounded-full bg-accent" style={{ animationDelay: `${dot * 0.15}s` }} />
+              ))}
+            </span>
+          )}
+          {listNames(people.map(firstName))} {verb}
+          {recording ? ' un vocal…' : '…'}
         </span>
       )}
     </div>

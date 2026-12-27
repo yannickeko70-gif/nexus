@@ -1,12 +1,12 @@
-import { faCircleCheck, faCirclePlay } from '@fortawesome/free-solid-svg-icons'
+import { faAt, faCircleCheck, faCirclePlay, faEnvelope, faRightToBracket, faUser, faUserPlus } from '@fortawesome/free-solid-svg-icons'
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
-import { Button, Field, PasswordField } from '../../components/ui'
+import { Button, Field, PasswordField, Notice } from '../../components/ui'
 import { setAccount } from '../../hooks/useAuth'
 import { api, ApiError } from '../../lib/api'
 import type { Account } from '../../lib/types'
-import { AuthLayout, Notice } from './AuthLayout'
+import { AuthLayout } from './AuthLayout'
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const isRegister = mode === 'register'
@@ -38,37 +38,44 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   return (
     <AuthLayout>
       <form onSubmit={submit} className="space-y-5" noValidate>
-        <h1 className="text-3xl">{isRegister ? 'Créer un compte' : 'Se connecter'}</h1>
+        <div>
+          <h1 className="text-3xl">{isRegister ? 'Bienvenue sur Nexus' : 'Content de te revoir'}</h1>
+          <p className="mt-1.5 text-muted">
+            {isRegister ? 'Crée ton compte en une minute, puis retrouve tes proches.' : 'Connecte-toi pour reprendre tes conversations.'}
+          </p>
+        </div>
         {passwordChanged && !notice && (
           <p role="status" className="flex items-start gap-2.5 rounded-xl bg-accent/10 px-3.5 py-2.5">
-            <Icon icon={faCircleCheck} className="mt-0.5 text-accent" /> Ton mot de passe est modifié. Connecte-toi avec le nouveau.
+            <Icon icon={faCircleCheck} className="mt-0.5 text-accent" /> C'est fait ! Connecte-toi avec ton nouveau mot de passe.
           </p>
         )}
         {notice && <Notice>{notice}</Notice>}
 
         {isRegister && (
           <>
-            <Field label="Nom" name="name" autoComplete="name" maxLength={60} required error={errors.name} />
+            <Field label="Ton nom" icon={faUser} name="name" autoComplete="name" maxLength={60} required error={errors.name} />
             <Field
-              label="Pseudo"
+              label="Ton pseudo"
+              icon={faAt}
               name="username"
               autoComplete="username"
               autoCapitalize="none"
               maxLength={30}
               required
               error={errors.username}
-              hint="Les autres te trouvent grâce à lui."
+              hint="Tes amis te trouveront grâce à lui."
             />
           </>
         )}
         <Field
           label="Adresse e-mail"
+          icon={faEnvelope}
           name="email"
           type="email"
           autoComplete="email"
           required
           error={errors.email}
-          hint={isRegister ? 'Elle sert aussi à récupérer ton mot de passe.' : undefined}
+          hint={isRegister ? 'Elle servira aussi si tu oublies ton mot de passe.' : undefined}
         />
         <div>
           <PasswordField
@@ -87,7 +94,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         </div>
 
         <Button type="submit" busy={busy === 'form'} disabled={busy !== null} className="w-full">
-          {isRegister ? 'Créer mon compte' : 'Se connecter'}
+          <Icon icon={isRegister ? faUserPlus : faRightToBracket} size={16} /> {isRegister ? 'Créer mon compte' : 'Se connecter'}
         </Button>
       </form>
 
@@ -99,9 +106,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           disabled={busy !== null}
           onClick={() => run('demo', () => api.post<Account>('/demo'))}
         >
-          <Icon icon={faCirclePlay} className="text-accent" /> {busy === 'demo' ? 'Préparation de la démo…' : 'Essayer la démo'}
+          <Icon icon={faCirclePlay} className="text-accent" /> {busy === 'demo' ? 'On prépare ta démo…' : 'Essayer la démo'}
         </Button>
-        <p className="mt-2 text-center text-sm text-muted">Sans inscription, avec des contacts fictifs.</p>
+        <p className="mt-2 text-center text-sm text-muted">Juste pour voir ? Sans inscription, avec des contacts fictifs.</p>
       </div>
 
       <p className="mt-8 text-muted">

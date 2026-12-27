@@ -11,6 +11,7 @@ use App\Services\MessageService;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -105,6 +106,52 @@ class MessageController extends Controller
         Gate::authorize('delete', $message);
 
         return $this->respond($this->messages->delete($message));
+    }
+
+    /** Transfère un message vers une à cinq conversations. */
+    public function forward(Request $request, Message $message): JsonResponse
+    {
+        Gate::authorize('forward', $message);
+        $data = $request->validate([
+            'conversation_ids' => ['required', 'array', 'min:1', 'max:5'],
+            'conversation_ids.*' => ['integer', 'distinct'],
+        ]);
+
+        $targets = Conversation::whereKey($data['conversation_ids'])->get();
+        abort_unless($targets->count() === count($data['conversation_ids']), 404);
+        $targets->each(fn (Conversation $target) => Gate::authorize('write', $target));
+
+        $sent = $targets->map(fn (Conversation $target) => $this->messages->forward($message->load('attachments'), $target, $request->user())->load(Message::DISPLAY));
+
+        return MessageResource::collection($sent)->response();
+    }
+
+    /** Mes messages importants, les plus récemment marqués d'abord. */
+    public function starred(Request $request): JsonResponse
+    {
+        $messages = $request->user()->starred()
+            ->whereIn('conversation_id', $request->user()->conversations()->select('conversations.id'))
+            ->with(Message::DISPLAY)
+            ->orderByDesc('stars.id')
+            ->limit(200)
+            ->get();
+
+        return MessageResource::collection($messages)->response();
+    }
+
+    public function star(Request $request, Message $message): Response
+    {
+        Gate::authorize('forward', $message);
+        $request->user()->starred()->syncWithoutDetaching([$message->id]);
+
+        return response()->noContent();
+    }
+
+    public function unstar(Request $request, Message $message): Response
+    {
+        $request->user()->starred()->detach($message->id);
+
+        return response()->noContent();
     }
 
     public function react(Request $request, Message $message): JsonResponse

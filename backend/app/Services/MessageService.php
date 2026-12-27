@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Throwable;
 
 class MessageService
@@ -58,11 +59,7 @@ class MessageService
                     ]);
                 }
 
-                $conversation->update(['last_message_at' => now()]);
-                $conversation->members()->updateExistingPivot($author->id, [
-                    'last_read_message_id' => $message->id,
-                    'last_delivered_message_id' => $message->id,
-                ]);
+                $this->touch($conversation, $message);
 
                 return $message;
             });
@@ -73,10 +70,55 @@ class MessageService
             return $this->alreadySent($author, $data['client_id'] ?? null) ?? throw $error;
         }
 
-        $this->announce(new MessageCreated($conversation->memberIds(), $this->payload($message)));
-        $this->push->messageSent($message);
+        $this->publish($conversation, $message);
 
         return $message;
+    }
+
+    /** Copie un message, fichiers compris, dans une autre conversation. */
+    public function forward(Message $source, Conversation $conversation, User $author): Message
+    {
+        $paths = [];
+
+        try {
+            $message = DB::transaction(function () use ($source, $conversation, $author, &$paths) {
+                $message = $conversation->messages()->create(['user_id' => $author->id, 'body' => $source->body, 'forwarded' => true]);
+
+                foreach ($source->attachments as $file) {
+                    // Une vraie copie : supprimer l'original ne doit pas casser le message transféré.
+                    $paths[] = $path = "attachments/{$conversation->id}/".Str::random(40).'.'.pathinfo($file->path, PATHINFO_EXTENSION);
+                    Storage::put($path, Storage::get($file->path));
+                    $message->attachments()->create(['path' => $path] + $file->only(['name', 'mime', 'size', 'width', 'height', 'duration', 'waveform']));
+                }
+                $this->touch($conversation, $message);
+
+                return $message;
+            });
+        } catch (Throwable $error) {
+            Storage::delete($paths);
+
+            throw $error;
+        }
+
+        $this->publish($conversation, $message);
+
+        return $message;
+    }
+
+    /** La conversation remonte dans la liste, et l'auteur a forcément lu son propre message. */
+    private function touch(Conversation $conversation, Message $message): void
+    {
+        $conversation->update(['last_message_at' => now()]);
+        $conversation->members()->updateExistingPivot($message->user_id, [
+            'last_read_message_id' => $message->id,
+            'last_delivered_message_id' => $message->id,
+        ]);
+    }
+
+    private function publish(Conversation $conversation, Message $message): void
+    {
+        $this->announce(new MessageCreated($conversation->memberIds(), $this->payload($message)));
+        $this->push->messageSent($message);
     }
 
     /** Ligne d'information dans un groupe (arrivée, départ, nouveau nom…). */
@@ -111,6 +153,7 @@ class MessageService
             $message->update(['body' => null, 'deleted_at' => now()]);
             $message->attachments()->delete();
             $message->reactions()->delete();
+            DB::table('stars')->where('message_id', $message->id)->delete();
         });
 
         Storage::delete($paths);
@@ -136,6 +179,9 @@ class MessageService
     public function deleteFiles(Conversation $conversation): void
     {
         Storage::deleteDirectory("attachments/{$conversation->id}");
+        if ($conversation->avatar_path) {
+            Storage::delete($conversation->avatar_path);
+        }
     }
 
     private function alreadySent(User $author, ?string $clientId): ?Message

@@ -1,10 +1,10 @@
-import { faArrowLeft } from '@fortawesome/free-solid-svg-icons'
+import { faArrowLeft, faCheck, faEnvelope, faKey, faPaperPlane } from '@fortawesome/free-solid-svg-icons'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
-import { Button, Field, PasswordField } from '../../components/ui'
+import { Button, Field, PasswordField, Notice } from '../../components/ui'
 import { api, ApiError } from '../../lib/api'
-import { AuthLayout, Notice } from './AuthLayout'
+import { AuthLayout } from './AuthLayout'
 
 const RESEND_DELAY = 60
 
@@ -75,11 +75,12 @@ export function ForgotPasswordPage() {
 
       {step === 'email' && (
         <form onSubmit={onSubmit(sendCode)} className="space-y-5" noValidate>
-          <h1 className="text-3xl">Mot de passe oublié</h1>
-          <p className="text-muted">Entre l'adresse e-mail de ton compte. On t'envoie un code à 6 chiffres.</p>
+          <h1 className="text-3xl">Ça arrive à tout le monde</h1>
+          <p className="text-muted">Donne-nous l'adresse e-mail de ton compte, on t'envoie un code à 6 chiffres.</p>
           {general && <Notice>{general}</Notice>}
           <Field
             label="Adresse e-mail"
+            icon={faEnvelope}
             type="email"
             autoComplete="email"
             value={email}
@@ -89,14 +90,14 @@ export function ForgotPasswordPage() {
             error={fields.email}
           />
           <Button type="submit" busy={busy} disabled={!email.trim()} className="w-full">
-            Recevoir le code
+            <Icon icon={faPaperPlane} size={16} /> Recevoir le code
           </Button>
         </form>
       )}
 
       {step === 'code' && (
         <form onSubmit={onSubmit(() => verify(code))} className="space-y-5" noValidate>
-          <h1 className="text-3xl">Entre ton code</h1>
+          <h1 className="text-3xl">Regarde tes e-mails</h1>
           <p className="text-muted">
             Si un compte existe pour <strong className="font-semibold break-all text-ink">{email}</strong>, un code vient d'y être envoyé. Il est
             valable 10 minutes. Regarde aussi dans les courriers indésirables.
@@ -118,7 +119,7 @@ export function ForgotPasswordPage() {
             }}
           />
           <Button type="submit" busy={busy} disabled={code.length !== 6} className="w-full">
-            Vérifier le code
+            <Icon icon={faCheck} size={16} /> Vérifier le code
           </Button>
           <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm font-semibold">
             <button type="button" disabled={wait > 0 || busy} onClick={sendCode} className="py-1 text-accent disabled:text-muted">
@@ -133,7 +134,7 @@ export function ForgotPasswordPage() {
 
       {step === 'password' && (
         <form onSubmit={onSubmit(save)} className="space-y-5" noValidate>
-          <h1 className="text-3xl">Nouveau mot de passe</h1>
+          <h1 className="text-3xl">Choisis un nouveau mot de passe</h1>
           <p className="text-muted">
             Il s'affiche pour que tu puisses le vérifier. Tous tes appareils seront déconnectés, puis tu te connecteras avec lui.
           </p>
@@ -151,7 +152,7 @@ export function ForgotPasswordPage() {
             error={fields.password}
           />
           <Button type="submit" busy={busy} disabled={password.length < 8} className="w-full">
-            Enregistrer le mot de passe
+            <Icon icon={faKey} size={16} /> Enregistrer le mot de passe
           </Button>
         </form>
       )}

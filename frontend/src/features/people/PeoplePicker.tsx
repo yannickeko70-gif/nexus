@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { faCheck, faXmark } from '@fortawesome/free-solid-svg-icons'
+import { faCheck, faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from '../../components/Icon'
 import { useState } from 'react'
-import { Avatar } from '../../components/ui'
+import { Avatar, Field } from '../../components/ui'
 import { useDebounced } from '../../hooks/useDebounced'
 import { api } from '../../lib/api'
 import type { User } from '../../lib/types'
@@ -27,10 +27,15 @@ export function PeoplePicker({ selected, excluded = [], onToggle }: Props) {
 
   return (
     <div>
-      <label>
-        <span className="mb-1.5 block text-sm font-semibold">Chercher une personne</span>
-        <input type="search" value={text} onChange={(event) => setText(event.target.value)} placeholder="Nom ou pseudo" className="field" autoFocus />
-      </label>
+      <Field
+        label="Chercher une personne"
+        icon={faMagnifyingGlass}
+        type="search"
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        placeholder="Nom ou pseudo"
+        autoFocus
+      />
 
       {selected && selected.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-2">
@@ -50,7 +55,7 @@ export function PeoplePicker({ selected, excluded = [], onToggle }: Props) {
       )}
 
       <div className="mt-3 h-56 overflow-y-auto" aria-live="polite">
-        {term.length < 2 && <p className="py-2 text-muted">Écris au moins deux lettres.</p>}
+        {term.length < 2 && <p className="py-2 text-muted">Tape au moins deux lettres pour commencer.</p>}
         {term.length >= 2 && isFetching && !data && <p className="py-2 text-muted">Recherche…</p>}
         {isError && <p className="py-2 text-danger">La recherche a échoué. Réessaie.</p>}
         {people?.length === 0 && <p className="py-2 text-muted">Personne ne correspond à « {term} ».</p>}

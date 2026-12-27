@@ -1,28 +1,43 @@
-import { faBellSlash, faGear, faMagnifyingGlass, faPenToSquare, faThumbtack } from '@fortawesome/free-solid-svg-icons'
+import {
+  faBellSlash,
+  faCheckDouble,
+  faComments,
+  faEnvelope,
+  faGear,
+  faInbox,
+  faMagnifyingGlass,
+  faPenToSquare,
+  faStar,
+  faThumbtack,
+  faUserGroup,
+  faWifi,
+} from '@fortawesome/free-solid-svg-icons'
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
-import { Avatar, Button, GroupAvatar, IconButton, Logo, Ticks } from '../../components/ui'
+import { Button, ConversationAvatar, EmptyState, IconButton, Logo, Ticks } from '../../components/ui'
 import { useMe } from '../../hooks/useAuth'
 import { useConversations } from '../../hooks/useChat'
 import { logout } from '../../hooks/useAuth'
-import { conversationTitle, deliveryOf, firstName, formatListDate, messagePreview, otherMember } from '../../lib/format'
+import { conversationTitle, deliveryOf, firstName, formatListDate, messagePreview, matches } from '../../lib/format'
 import type { Conversation } from '../../lib/types'
 import { usePresence } from '../../stores/presence'
 import { notifyError, openDialog } from '../../stores/ui'
 import { MessageResults } from './MessageResults'
+import { StarredMessages } from './StarredMessages'
 import { NotificationBanner } from './NotificationBanner'
 
-const normalize = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-
 const TABS = [
-  { value: 'all', label: 'Toutes', test: () => true, empty: '' },
-  { value: 'unread', label: 'Non lues', test: (item: Conversation) => item.unread_count > 0, empty: 'Tu as tout lu.' },
-  { value: 'groups', label: 'Groupes', test: (item: Conversation) => item.type === 'group', empty: "Tu n'as pas encore de groupe." },
+  { value: 'all', label: 'Toutes', icon: faInbox, test: () => true, empty: '' },
+  { value: 'unread', label: 'Non lues', icon: faEnvelope, test: (item: Conversation) => item.unread_count > 0, empty: 'Tu es à jour, bravo !' },
+  {
+    value: 'groups',
+    label: 'Groupes',
+    icon: faUserGroup,
+    test: (item: Conversation) => item.type === 'group',
+    empty: "Tu n'as pas encore de groupe",
+  },
+  { value: 'starred', label: 'Importants', icon: faStar, test: () => false, empty: '' },
 ]
 
 export function Sidebar() {
@@ -33,8 +48,9 @@ export function Sidebar() {
   const [tabValue, setTab] = useState('all')
   const tab = TABS.find((item) => item.value === tabValue)!
 
-  const query = normalize(text.trim())
-  const visible = conversations?.filter((item) => (query ? normalize(conversationTitle(item, me.id)).includes(query) : tab.test(item)))
+  const query = text.trim()
+  const showStars = tab.value === 'starred' && !query
+  const visible = conversations?.filter((item) => (query ? matches(conversationTitle(item, me.id), query) : tab.test(item)))
 
   return (
     <div className="flex h-full flex-col border-r border-line bg-surface">
@@ -69,16 +85,22 @@ export function Sidebar() {
           />
         </label>
         {!query && (
-          <div className="mt-3 flex gap-1.5" role="group" aria-label="Filtrer les conversations">
+          <div className="-mx-4 mt-3 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none]" role="group" aria-label="Filtrer les conversations">
             {TABS.map((item) => (
               <button
                 key={item.value}
                 type="button"
                 aria-pressed={item === tab}
                 onClick={() => setTab(item.value)}
-                className={`min-h-8 rounded-full px-3 text-sm font-semibold ${item === tab ? 'bg-accent/12 text-accent' : 'text-muted hover:bg-sunken'}`}
+                className={`flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold ${item === tab ? 'bg-accent/12 text-accent' : 'text-muted hover:bg-sunken'}`}
               >
-                {item.label}
+                {item.value === 'starred' ? (
+                  <Icon icon={item.icon} size={15} label={item.label} />
+                ) : (
+                  <>
+                    <Icon icon={item.icon} size={12} /> {item.label}
+                  </>
+                )}
               </button>
             ))}
           </div>
@@ -86,8 +108,8 @@ export function Sidebar() {
       </div>
 
       {!connected && (
-        <p role="status" className="mx-4 mb-3 rounded-xl bg-coral px-3.5 py-2 text-sm font-medium text-coral-ink">
-          Connexion au direct perdue. Reconnexion en cours…
+        <p role="status" className="mx-4 mb-3 flex items-center gap-2.5 rounded-xl bg-coral px-3.5 py-2 text-sm font-medium text-coral-ink">
+          <Icon icon={faWifi} size={14} /> Connexion perdue. On te reconnecte…
         </p>
       )}
       {me.is_guest ? <DemoBanner /> : me.push_key && <NotificationBanner publicKey={me.push_key} />}
@@ -103,12 +125,22 @@ export function Sidebar() {
           </div>
         )}
         {conversations?.length === 0 && !query && (
-          <div className="space-y-4 px-3 py-6">
-            <p className="text-muted">Tu n'as pas encore de conversation. Cherche une personne pour lui écrire.</p>
-            <Button onClick={() => openDialog('new')}>Nouvelle conversation</Button>
-          </div>
+          <EmptyState icon={faComments} title="C'est calme par ici">
+            <p className="mb-4">Cherche quelqu'un par son nom ou son pseudo pour lui écrire.</p>
+            <Button onClick={() => openDialog('new')}>
+              <Icon icon={faPenToSquare} size={16} /> Nouvelle conversation
+            </Button>
+          </EmptyState>
         )}
-        {conversations && conversations.length > 0 && !query && visible?.length === 0 && <p className="px-3 py-6 text-muted">{tab.empty}</p>}
+        {conversations && conversations.length > 0 && !query && !showStars && visible?.length === 0 && (
+          <EmptyState icon={tab.value === 'unread' ? faCheckDouble : tab.icon} title={tab.empty} />
+        )}
+        {conversations && showStars && (
+          <>
+            <h2 className="px-3 pt-1 pb-1 text-sm font-semibold text-muted">Messages importants</h2>
+            <StarredMessages conversations={conversations} meId={me.id} />
+          </>
+        )}
 
         {query && visible && visible.length > 0 && <h2 className="px-3 pt-1 pb-1 text-sm font-semibold text-muted">Conversations</h2>}
         <ul className="space-y-0.5">
@@ -143,7 +175,6 @@ function DemoBanner() {
 }
 
 function Row({ conversation, meId }: { conversation: Conversation; meId: number }) {
-  const other = otherMember(conversation, meId)
   const last = conversation.last_message
   const unread = conversation.unread_count
   const loud = unread > 0 && !conversation.muted
@@ -155,11 +186,7 @@ function Row({ conversation, meId }: { conversation: Conversation; meId: number 
       to={`/c/${conversation.id}`}
       className={({ isActive }) => `flex items-center gap-3 rounded-2xl px-3 py-2.5 ${isActive ? 'bg-accent/12' : 'hover:bg-sunken'}`}
     >
-      {other ? (
-        <Avatar user={other} size={48} showStatus />
-      ) : (
-        <GroupAvatar members={conversation.members.filter((member) => member.id !== meId)} size={48} />
-      )}
+      <ConversationAvatar conversation={conversation} meId={meId} size={48} showStatus />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
           <span className="truncate font-semibold">{conversationTitle(conversation, meId)}</span>

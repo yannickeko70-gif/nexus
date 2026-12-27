@@ -1,6 +1,13 @@
 import { useMutation } from '@tanstack/react-query'
 import {
+  faAlignLeft,
   faBan,
+  faCamera,
+  faCheck,
+  faChevronRight,
+  faImages,
+  faPen,
+  faUserGroup,
   faBell,
   faBellSlash,
   faThumbtack,
@@ -12,10 +19,12 @@ import {
   faXmark,
 } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from '../../components/Icon'
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Avatar, Button, Confirm, Dialog, Field, GroupAvatar, IconButton, Switch } from '../../components/ui'
+import { Avatar, Button, Confirm, Dialog, ConversationAvatar, Field, Notice, IconButton, Switch } from '../../components/ui'
 import { useMe } from '../../hooks/useAuth'
+import { PhotoButton } from '../../components/PhotoButton'
+import { fieldErrors, formError, submitForm } from '../../lib/forms'
 import { api } from '../../lib/api'
 import { dropConversation, putConversation, refreshConversation } from '../../lib/cache'
 import { conversationTitle, firstName, otherMember } from '../../lib/format'
@@ -24,24 +33,27 @@ import { usePresence } from '../../stores/presence'
 import { notify, notifyError } from '../../stores/ui'
 import { PeoplePicker } from '../people/PeoplePicker'
 
-export function DetailsPanel({ conversation, isAdmin, onClose }: { conversation: Conversation; isAdmin: boolean; onClose: () => void }) {
+export function DetailsPanel({
+  conversation,
+  isAdmin,
+  onOpenMedia,
+  onClose,
+}: {
+  conversation: Conversation
+  isAdmin: boolean
+  onOpenMedia: () => void
+  onClose: () => void
+}) {
   const me = useMe()
   const navigate = useNavigate()
   const online = usePresence((state) => state.online)
   const other = otherMember(conversation, me.id)
   const canManage = isAdmin && conversation.type === 'group'
+  const [editing, setEditing] = useState(false)
   const [adding, setAdding] = useState(false)
   const [toRemove, setToRemove] = useState<Member | null>(null)
   const url = `/conversations/${conversation.id}`
 
-  const rename = useMutation({
-    mutationFn: (name: string) => api.patch<Conversation>(url, { name }),
-    onSuccess: (updated) => {
-      putConversation(updated)
-      notify('Nom enregistré')
-    },
-    onError: notifyError,
-  })
   const setRole = useMutation({
     mutationFn: (member: Member) => api.patch<Conversation>(`${url}/members/${member.id}`, { role: member.role === 'admin' ? 'member' : 'admin' }),
     onSuccess: putConversation,
@@ -69,12 +81,6 @@ export function DetailsPanel({ conversation, isAdmin, onClose }: { conversation:
     onError: notifyError,
   })
 
-  const submitName = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const name = String(new FormData(event.currentTarget).get('name')).trim()
-    if (name && name !== conversation.name) rename.mutate(name)
-  }
-
   const leaving = toRemove?.id === me.id
 
   return (
@@ -82,7 +88,7 @@ export function DetailsPanel({ conversation, isAdmin, onClose }: { conversation:
       aria-label="Informations"
       className="fixed inset-0 z-30 flex flex-col overflow-y-auto border-l border-line bg-surface lg:static lg:w-80 lg:shrink-0"
     >
-      <header className="flex items-center justify-between px-5 py-3">
+      <header className="flex items-center justify-between px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
         <h2 className="text-lg">Informations</h2>
         <IconButton label="Fermer" onClick={onClose} className="text-muted hover:bg-sunken">
           <Icon icon={faXmark} size={20} />
@@ -91,19 +97,29 @@ export function DetailsPanel({ conversation, isAdmin, onClose }: { conversation:
 
       <div className="space-y-6 px-5 pb-6">
         <div className="flex flex-col items-center gap-3 text-center">
-          {other ? (
-            <Avatar user={other} size={96} />
-          ) : (
-            <GroupAvatar members={conversation.members.filter((member) => member.id !== me.id)} size={96} />
-          )}
+          <ConversationAvatar conversation={conversation} meId={me.id} size={96} />
           <div>
             <p className="font-display text-xl font-semibold">{conversationTitle(conversation, me.id)}</p>
             {other && <p className="text-muted">@{other.username}</p>}
           </div>
-          {other?.bio && <p>{other.bio}</p>}
+          {(other?.bio ?? conversation.description) && <p className="break-words whitespace-pre-line">{other?.bio ?? conversation.description}</p>}
+          {canManage && (
+            <Button variant="quiet" onClick={() => setEditing(true)}>
+              <Icon icon={faPen} size={14} /> Modifier le groupe
+            </Button>
+          )}
         </div>
 
         <section className="divide-y divide-line rounded-2xl border border-line">
+          <button
+            type="button"
+            onClick={onOpenMedia}
+            className="flex min-h-13 w-full items-center gap-3 rounded-t-2xl px-3.5 text-left hover:bg-sunken"
+          >
+            <Icon icon={faImages} size={16} className="text-muted" />
+            <span className="flex-1 font-medium">Médias partagés</span>
+            <Icon icon={faChevronRight} size={13} className="text-muted" />
+          </button>
           <div className="flex items-center gap-3 px-3.5 py-3">
             <Icon icon={faThumbtack} size={16} className="text-muted" />
             <span className="flex-1 font-medium">Épingler en haut</span>
@@ -136,15 +152,6 @@ export function DetailsPanel({ conversation, isAdmin, onClose }: { conversation:
           <Button variant="danger" className="w-full" busy={block.isPending} onClick={() => setBlocking(true)}>
             <Icon icon={faBan} size={16} /> Bloquer {firstName(other)}
           </Button>
-        )}
-
-        {canManage && (
-          <form onSubmit={submitName} className="space-y-3">
-            <Field key={conversation.name} label="Nom du groupe" name="name" defaultValue={conversation.name ?? ''} maxLength={60} required />
-            <Button type="submit" variant="quiet" busy={rename.isPending} className="w-full">
-              Renommer le groupe
-            </Button>
-          </form>
         )}
 
         {conversation.type === 'group' && (
@@ -199,6 +206,7 @@ export function DetailsPanel({ conversation, isAdmin, onClose }: { conversation:
         )}
       </div>
 
+      {editing && <EditGroupDialog conversation={conversation} meId={me.id} onClose={() => setEditing(false)} />}
       {adding && <AddMembersDialog conversation={conversation} onClose={() => setAdding(false)} />}
       {blocking && other && (
         <Confirm
@@ -226,6 +234,54 @@ export function DetailsPanel({ conversation, isAdmin, onClose }: { conversation:
   )
 }
 
+function EditGroupDialog({ conversation, meId, onClose }: { conversation: Conversation; meId: number; onClose: () => void }) {
+  const save = useMutation({
+    mutationFn: (values: object) => api.patch<Conversation>(`/conversations/${conversation.id}`, values),
+    onSuccess: (updated) => {
+      putConversation(updated)
+      notify('Groupe mis à jour', 'success')
+      onClose()
+    },
+  })
+  const errors = fieldErrors(save.error)
+  const problem = formError(save.error)
+
+  return (
+    <Dialog title="Modifier le groupe" onClose={onClose}>
+      <form onSubmit={submitForm(save.mutate)} className="space-y-4">
+        {problem && <Notice>{problem}</Notice>}
+        <div className="flex items-center gap-4">
+          <ConversationAvatar conversation={conversation} meId={meId} size={72} />
+          <PhotoButton url={`/conversations/${conversation.id}/avatar`} onSaved={putConversation}>
+            <Icon icon={faCamera} size={16} /> Changer la photo
+          </PhotoButton>
+        </div>
+        <Field
+          label="Nom du groupe"
+          icon={faUserGroup}
+          name="name"
+          defaultValue={conversation.name ?? ''}
+          maxLength={60}
+          required
+          error={errors.name}
+        />
+        <Field
+          label="Description"
+          icon={faAlignLeft}
+          name="description"
+          defaultValue={conversation.description ?? ''}
+          maxLength={300}
+          placeholder="De quoi parle ce groupe ?"
+          error={errors.description}
+        />
+        <Button type="submit" className="w-full" busy={save.isPending}>
+          <Icon icon={faCheck} size={16} /> Enregistrer
+        </Button>
+      </form>
+    </Dialog>
+  )
+}
+
 function AddMembersDialog({ conversation, onClose }: { conversation: Conversation; onClose: () => void }) {
   const [selected, setSelected] = useState<User[]>([])
   const add = useMutation({
@@ -247,7 +303,7 @@ function AddMembersDialog({ conversation, onClose }: { conversation: Conversatio
         }
       />
       <Button className="mt-4 w-full" busy={add.isPending} disabled={selected.length === 0} onClick={() => add.mutate()}>
-        Ajouter au groupe
+        <Icon icon={faUserPlus} size={16} /> Ajouter au groupe
       </Button>
     </Dialog>
   )

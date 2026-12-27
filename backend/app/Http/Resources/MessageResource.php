@@ -28,24 +28,31 @@ class MessageResource extends JsonResource
                 'is_voice' => $this->replyTo->attachments->contains(fn (Attachment $file) => $file->isVoice()),
                 'deleted' => $this->replyTo->isDeleted(),
             ] : null,
-            'attachments' => $this->attachments->map(fn (Attachment $file) => [
-                'id' => $file->id,
-                'name' => $file->name,
-                'mime' => $file->mime,
-                'size' => $file->size,
-                'width' => $file->width,
-                'height' => $file->height,
-                'is_image' => $file->isImage(),
-                'voice' => $file->isVoice() ? ['duration' => $file->duration, 'waveform' => $file->waveform ?? []] : null,
-                'url' => "/api/attachments/{$file->id}",
-            ])->all(),
+            'attachments' => $this->attachments->map(self::attachment(...))->all(),
             'reactions' => $this->reactions->groupBy('emoji')->map(fn ($group, $emoji) => [
                 'emoji' => $emoji,
                 'user_ids' => $group->pluck('user_id')->all(),
             ])->values()->all(),
+            'forwarded' => $this->forwarded,
             'edited_at' => $this->edited_at?->toISOString(),
             'deleted' => $this->isDeleted(),
             'created_at' => $this->created_at->toISOString(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function attachment(Attachment $file): array
+    {
+        return [
+            'id' => $file->id,
+            'name' => $file->name,
+            'mime' => $file->mime,
+            'size' => $file->size,
+            'width' => $file->width,
+            'height' => $file->height,
+            'is_image' => $file->isImage(),
+            'voice' => $file->isVoice() ? ['duration' => $file->duration, 'waveform' => $file->waveform ?? []] : null,
+            'url' => "/api/attachments/{$file->id}",
         ];
     }
 }

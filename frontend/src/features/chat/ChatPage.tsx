@@ -1,8 +1,8 @@
-import { faArrowLeft, faBellSlash, faCircleInfo, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
+import { faArrowLeft, faBellSlash, faCircleInfo, faFileArrowUp, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from '../../components/Icon'
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { Avatar, Confirm, GroupAvatar, IconButton, Logo } from '../../components/ui'
+import { Confirm, ConversationAvatar, IconButton, Logo } from '../../components/ui'
 import { useMe } from '../../hooks/useAuth'
 import { useConversations } from '../../hooks/useChat'
 import { useTyping } from '../../hooks/useRealtime'
@@ -14,6 +14,8 @@ import { usePresence } from '../../stores/presence'
 import { notifyError } from '../../stores/ui'
 import { Composer, type ComposerHandle, type ComposerMode } from './Composer'
 import { DetailsPanel } from './DetailsPanel'
+import { ForwardDialog } from './ForwardDialog'
+import { MediaPanel } from './MediaPanel'
 import { MessageList } from './MessageList'
 import { SearchPanel } from './SearchPanel'
 import { WriteBlocked } from './WriteBlocked'
@@ -22,8 +24,8 @@ export function EmptyChat() {
   return (
     <div className="grid h-full place-content-center justify-items-center gap-4 p-8 text-center">
       <Logo size={72} />
-      <h2 className="text-2xl">Choisis une conversation</h2>
-      <p className="max-w-xs text-muted">Ouvre-en une dans la liste, ou commence une nouvelle discussion.</p>
+      <h2 className="text-2xl">À qui veux-tu parler ?</h2>
+      <p className="max-w-xs text-muted">Ouvre une conversation dans la liste, ou commences-en une nouvelle.</p>
     </div>
   )
 }
@@ -54,7 +56,8 @@ function Chat({ conversation }: { conversation: Conversation }) {
   const composer = useRef<ComposerHandle>(null)
   const [mode, setMode] = useState<ComposerMode>(null)
   const [toDelete, setToDelete] = useState<Message | null>(null)
-  const [panel, setPanel] = useState<'details' | 'search' | null>(null)
+  const [panel, setPanel] = useState<'details' | 'search' | 'media' | null>(null)
+  const [toForward, setToForward] = useState<Message | null>(null)
   const togglePanel = (name: 'details' | 'search') => setPanel((current) => (current === name ? null : name))
   const [params] = useSearchParams()
   const { key } = useLocation()
@@ -113,6 +116,7 @@ function Chat({ conversation }: { conversation: Conversation }) {
           onReply={(message) => setMode({ type: 'reply', message })}
           onEdit={(message) => setMode({ type: 'edit', message })}
           onDelete={setToDelete}
+          onForward={setToForward}
           onReact={react}
         />
         {conversation.write_block ? (
@@ -122,14 +126,20 @@ function Chat({ conversation }: { conversation: Conversation }) {
         )}
         {dragging && (
           <div className="pointer-events-none absolute inset-3 z-20 grid place-items-center rounded-2xl border-2 border-dashed border-accent bg-surface/95">
-            <p className="font-display text-2xl font-semibold">Dépose tes fichiers ici</p>
+            <p className="flex items-center gap-3 font-display text-2xl font-semibold">
+              <Icon icon={faFileArrowUp} size={24} className="text-accent" /> Dépose tes fichiers ici
+            </p>
           </div>
         )}
       </section>
 
-      {panel === 'details' && <DetailsPanel conversation={conversation} isAdmin={isAdmin} onClose={() => setPanel(null)} />}
+      {panel === 'details' && (
+        <DetailsPanel conversation={conversation} isAdmin={isAdmin} onOpenMedia={() => setPanel('media')} onClose={() => setPanel(null)} />
+      )}
+      {panel === 'media' && <MediaPanel conversation={conversation} onBack={() => setPanel('details')} />}
       {panel === 'search' && <SearchPanel conversation={conversation} meId={me.id} onClose={() => setPanel(null)} />}
 
+      {toForward && <ForwardDialog message={toForward} meId={me.id} onClose={() => setToForward(null)} />}
       {toDelete && (
         <Confirm
           title="Supprimer ce message ?"
@@ -143,7 +153,12 @@ function Chat({ conversation }: { conversation: Conversation }) {
   )
 }
 
-type HeaderProps = { conversation: Conversation; meId: number; panel: 'details' | 'search' | null; onToggle: (panel: 'details' | 'search') => void }
+type HeaderProps = {
+  conversation: Conversation
+  meId: number
+  panel: 'details' | 'search' | 'media' | null
+  onToggle: (panel: 'details' | 'search') => void
+}
 
 function Header({ conversation, meId, panel, onToggle }: HeaderProps) {
   const other = otherMember(conversation, meId)
@@ -158,10 +173,11 @@ function Header({ conversation, meId, panel, onToggle }: HeaderProps) {
     return () => clearInterval(timer)
   }, [])
 
+  const membersCount = `${conversation.members.length} membre${conversation.members.length > 1 ? 's' : ''}`
   let status: string
   if (other?.is_demo) status = 'Contact de démonstration'
-  else if (other) status = online.has(other.id) ? 'En ligne' : formatLastSeen(lastSeen ?? other.last_seen_at)
-  else status = `${conversation.members.length} membre${conversation.members.length > 1 ? 's' : ''}, ${onlineCount} en ligne`
+  else if (other) status = online.has(other.id) ? 'En ligne' : formatLastSeen(other.last_seen_at && (lastSeen ?? other.last_seen_at))
+  else status = onlineCount > 0 ? `${membersCount}, ${onlineCount} en ligne` : membersCount
 
   return (
     <header className="flex items-center gap-3 border-b border-line bg-surface px-3 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 md:px-5">
@@ -174,7 +190,7 @@ function Header({ conversation, meId, panel, onToggle }: HeaderProps) {
         aria-label="Voir les informations"
         className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left"
       >
-        {other ? <Avatar user={other} size={42} /> : <GroupAvatar members={conversation.members.filter((member) => member.id !== meId)} size={42} />}
+        <ConversationAvatar conversation={conversation} meId={meId} size={42} />
         <span className="min-w-0">
           <span className="flex items-center gap-2 text-lg leading-tight font-bold tracking-tight">
             <span className="truncate">{conversationTitle(conversation, meId)}</span>

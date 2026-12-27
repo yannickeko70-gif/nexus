@@ -51,11 +51,3 @@ export function AuthLayout({ children }: { children: ReactNode }) {
     </div>
   )
 }
-
-export function Notice({ children }: { children: ReactNode }) {
-  return (
-    <p role="alert" className="rounded-xl bg-danger/10 px-3.5 py-2.5 text-danger">
-      {children}
-    </p>
-  )
-}

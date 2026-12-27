@@ -11,6 +11,7 @@ export const queryClient = new QueryClient({
 
 export const keys = {
   me: ['me'] as const,
+  stars: ['stars'] as const,
   conversations: ['conversations'] as const,
   messages: (conversationId: number) => ['messages', conversationId] as const,
 }
@@ -109,6 +110,9 @@ export function updateMessage(message: Message) {
   patchConversations((list) => list.map((item) => (item.last_message?.id === message.id ? { ...item, last_message: message } : item)))
   // Un message non lu vient peut-être d'être supprimé : le serveur recalcule le compteur.
   if (message.deleted) void refreshConversation(message.conversation_id)
+  queryClient.setQueryData<Message[]>(keys.stars, (stars) =>
+    stars?.flatMap((item) => (item.id !== message.id ? [item] : message.deleted ? [] : [message])),
+  )
 }
 
 const withRead = (conversation: Conversation, userId: number, messageId: number) =>
@@ -116,7 +120,7 @@ const withRead = (conversation: Conversation, userId: number, messageId: number)
     member.id === userId && (member.last_read_message_id ?? 0) < messageId
       ? {
           ...member,
-          last_read_message_id: messageId,
+          last_read_message_id: member.read_receipts ? messageId : member.last_read_message_id,
           last_delivered_message_id: Math.max(member.last_delivered_message_id ?? 0, messageId),
         }
       : member,

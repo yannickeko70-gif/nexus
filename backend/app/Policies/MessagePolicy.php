@@ -20,6 +20,12 @@ class MessagePolicy
                 || ($message->conversation->isGroup() && $message->conversation->hasAdmin($user)));
     }
 
+    /** Transférer ou marquer : il suffit de voir le message. */
+    public function forward(User $user, Message $message): bool
+    {
+        return $this->isActive($user, $message);
+    }
+
     public function react(User $user, Message $message): bool
     {
         return $this->isActive($user, $message) && $user->can('write', $message->conversation);

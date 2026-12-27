@@ -9,7 +9,9 @@ use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class ConversationService
@@ -102,6 +104,25 @@ class ConversationService
         $this->changed($conversation);
     }
 
+    public function describe(Conversation $conversation, ?string $description): void
+    {
+        if ($conversation->description !== $description) {
+            $conversation->update(['description' => $description]);
+            $this->changed($conversation);
+        }
+    }
+
+    public function setAvatar(Conversation $conversation, User $actor, UploadedFile $file): void
+    {
+        $previous = $conversation->avatar_path;
+        $conversation->update(['avatar_path' => $file->store('avatars')]);
+        if ($previous) {
+            Storage::delete($previous);
+        }
+        $this->messages->system($conversation, $actor, "{$actor->name} a changé la photo du groupe");
+        $this->changed($conversation);
+    }
+
     /** @param  array<int, int>  $userIds */
     public function addMembers(Conversation $conversation, User $actor, array $userIds): void
     {
@@ -189,12 +210,17 @@ class ConversationService
     public function markDelivered(Conversation $conversation, User $user, int $messageId): void
     {
         if ($this->raiseDelivered($conversation, $user, $messageId)) {
-            broadcast(new ConversationDelivered($conversation->memberIds(), [
-                'conversation_id' => $conversation->id,
-                'user_id' => $user->id,
-                'message_id' => $messageId,
-            ]))->toOthers();
+            $this->announceDelivered($conversation, $user, $messageId);
         }
+    }
+
+    public function announceDelivered(Conversation $conversation, User $user, int $messageId): void
+    {
+        broadcast(new ConversationDelivered($conversation->memberIds(), [
+            'conversation_id' => $conversation->id,
+            'user_id' => $user->id,
+            'message_id' => $messageId,
+        ]))->toOthers();
     }
 
     /** N'avance que vers l'avant : une requête en retard ne fait pas reculer le statut. */
@@ -217,6 +243,18 @@ class ConversationService
         if ($conversation) {
             $this->changed($conversation);
         }
+    }
+
+    /** Un réglage de confidentialité change ce que les autres voient dans chaque conversation. */
+    public function refreshAll(User $user): void
+    {
+        $user->conversations()->orderByDesc('last_message_at')->limit(50)->get()->each(fn (Conversation $conversation) => $this->changed($conversation));
+    }
+
+    /** Des messages ont disparu d'un coup : les membres rechargent toute la discussion. */
+    public function reloadMessages(Conversation $conversation): void
+    {
+        broadcast(new ConversationChanged($conversation->memberIds(), ['conversation_id' => $conversation->id, 'reload' => true]));
     }
 
     private function changed(Conversation $conversation): void

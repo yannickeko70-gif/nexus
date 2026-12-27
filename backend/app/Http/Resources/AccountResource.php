@@ -15,6 +15,8 @@ class AccountResource extends UserResource
         return [
             ...parent::toArray($request),
             'email' => $this->email,
+            'hide_last_seen' => $this->hide_last_seen,
+            'hide_read' => $this->hide_read,
             'is_guest' => $this->kind === User::GUEST,
             'push_key' => $this->kind === User::MEMBER ? WebPush::fromConfig()?->publicKey() : null,
             'realtime' => $this->realtime(),

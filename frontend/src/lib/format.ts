@@ -80,3 +80,12 @@ export const replyText = (reply: ReplyPreview) =>
   reply.deleted ? 'Message supprimé' : (reply.body ?? (reply.is_voice ? 'Message vocal' : reply.has_attachments ? 'Pièce jointe' : ''))
 
 export const listNames = (names: string[]) => new Intl.ListFormat('fr-FR', { type: 'conjunction' }).format(names)
+
+const normalize = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+
+/** Recherche sans tenir compte des accents ni des majuscules. */
+export const matches = (text: string, query: string) => normalize(text).includes(normalize(query.trim()))

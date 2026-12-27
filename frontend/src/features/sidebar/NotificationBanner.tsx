@@ -39,7 +39,7 @@ export function NotificationBanner({ publicKey }: { publicKey: string }) {
     try {
       const next = await enablePush(publicKey)
       setState(next)
-      if (next === 'on') notify('Notifications activées')
+      if (next === 'on') notify('Notifications activées', 'success')
     } catch (error) {
       notifyError(error)
     }

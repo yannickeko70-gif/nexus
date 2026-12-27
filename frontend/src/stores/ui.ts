@@ -12,7 +12,9 @@ function readTheme(): Theme {
   }
 }
 
-type Ui = { theme: Theme; dialog: 'new' | 'settings' | null; toast: { id: number; text: string } | null }
+export type ToastKind = 'success' | 'error' | 'info'
+
+type Ui = { theme: Theme; dialog: 'new' | 'settings' | null; toast: { id: number; text: string; kind: ToastKind } | null }
 
 export const useUi = create<Ui>(() => ({ theme: readTheme(), dialog: null, toast: null }))
 
@@ -39,10 +41,10 @@ export const openDialog = (dialog: Ui['dialog']) => useUi.setState({ dialog })
 
 let toastTimer: ReturnType<typeof setTimeout>
 
-export function notify(text: string) {
+export function notify(text: string, kind: ToastKind = 'info') {
   clearTimeout(toastTimer)
-  useUi.setState({ toast: { id: Date.now(), text } })
+  useUi.setState({ toast: { id: Date.now(), text, kind } })
   toastTimer = setTimeout(() => useUi.setState({ toast: null }), 5000)
 }
 
-export const notifyError = (error: unknown) => notify(error instanceof Error ? error.message : 'Une erreur est survenue.')
+export const notifyError = (error: unknown) => notify(error instanceof Error ? error.message : 'Une erreur est survenue.', 'error')
