@@ -32,14 +32,14 @@ export function NewConversationDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog title={t('Nouvelle conversation')} onClose={onClose}>
-      <div className="mb-5 grid grid-cols-2 gap-1 rounded-lg bg-sunken p-1" role="group" aria-label={t('Type de conversation')}>
+      <div className="mb-5 grid grid-cols-2 gap-1 rounded-[10px] bg-sunken p-1" role="group" aria-label={t('Type de conversation')}>
         {(['direct', 'group'] as const).map((value) => (
           <button
             key={value}
             type="button"
             aria-pressed={kind === value}
             onClick={() => setKind(value)}
-            className={`flex min-h-10 items-center justify-center gap-2 rounded-md font-semibold ${kind === value ? 'bg-surface text-ink' : 'text-muted'}`}
+            className={`flex min-h-10 items-center justify-center gap-2 rounded-md font-semibold ${kind === value ? 'bg-surface text-ink shadow-sm' : 'text-muted'}`}
           >
             <Icon icon={value === 'direct' ? faUser : faUserGroup} size={14} /> {value === 'direct' ? t('Message privé') : t('Groupe')}
           </button>

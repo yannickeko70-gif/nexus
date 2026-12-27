@@ -1,18 +1,7 @@
+import { faBell, faEye, faUser, faMoon, faSun } from '@fortawesome/free-regular-svg-icons'
 import { LOCALES, locale, setLocale, t } from '../../i18n'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
-import {
-  faArrowLeft,
-  faBell,
-  faChevronRight,
-  faCircleHalfStroke,
-  faEye,
-  faPalette,
-  faRightFromBracket,
-  faShieldHalved,
-  faUser,
-  faMoon,
-  faSun,
-} from '@fortawesome/free-solid-svg-icons'
+import { faArrowLeft, faChevronRight, faCircleHalfStroke, faPalette, faRightFromBracket, faShieldHalved } from '@fortawesome/free-solid-svg-icons'
 import { useMutation } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Icon } from '../../components/Icon'
@@ -92,9 +81,9 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog title={t('Réglages')} onClose={onClose} wide>
-      <div className="sm:grid sm:min-h-[28rem] sm:grid-cols-[13.5rem_1fr] sm:gap-7">
-        <div className={`flex-col sm:flex ${openId ? 'hidden' : 'flex'}`}>
-          <div className="mb-3 flex items-center gap-3 rounded-2xl bg-sunken p-3">
+      <div className="sm:grid sm:min-h-[28rem] sm:grid-cols-[13rem_1fr] sm:gap-8">
+        <div className={`flex-col sm:sticky sm:top-0 sm:flex sm:h-[28rem] sm:self-start ${openId ? 'hidden' : 'flex'}`}>
+          <div className="mb-4 flex items-center gap-3 sm:px-1">
             <Avatar user={me} size={44} />
             <span className="min-w-0">
               <span className="block truncate font-semibold">{me.name}</span>
@@ -108,11 +97,11 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
                 type="button"
                 aria-current={item === section ? 'true' : undefined}
                 onClick={() => setOpenId(item.id)}
-                className={`flex min-h-13 w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-sunken sm:min-h-11 ${item === section ? 'sm:bg-accent/12 sm:text-accent' : ''}`}
+                className={`flex min-h-13 w-full items-center gap-3 rounded-[10px] px-3 text-left hover:bg-sunken sm:min-h-10 ${item === section ? 'sm:bg-accent/10 sm:text-accent' : ''}`}
               >
-                <Icon icon={item.icon} size={17} className={item === section ? 'text-accent' : 'text-accent sm:text-muted'} />
+                <Icon icon={item.icon} size={15} className={item === section ? 'text-accent' : 'text-accent sm:text-muted'} />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">{item.label}</span>
+                  <span className="block font-medium">{item.label}</span>
                   <span className="block truncate text-sm text-muted sm:hidden">{item.summary}</span>
                 </span>
                 <Icon icon={faChevronRight} size={13} className="text-muted sm:hidden" />
@@ -129,7 +118,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             <IconButton label={t('Revenir aux rubriques')} onClick={() => setOpenId(null)} className="-ml-2 text-muted hover:bg-sunken sm:hidden">
               <Icon icon={faArrowLeft} />
             </IconButton>
-            <h3 className="text-lg font-bold tracking-tight">{section.label}</h3>
+            <h3 className="text-[17px] font-semibold tracking-tight">{section.label}</h3>
           </header>
           {section.render(me)}
         </section>
@@ -151,7 +140,7 @@ function Appearance() {
               type="button"
               aria-pressed={theme === value}
               onClick={() => setTheme(value)}
-              className={`flex flex-col items-center gap-2 rounded-2xl border px-2 py-4 text-sm font-semibold ${theme === value ? 'border-accent bg-accent/10 text-accent' : 'border-line text-muted hover:bg-sunken'}`}
+              className={`flex flex-col items-center gap-2 rounded-xl border px-2 py-4 text-sm font-medium ${theme === value ? 'border-accent bg-accent/10 text-accent' : 'border-line text-muted hover:bg-sunken'}`}
             >
               <Icon icon={icon} size={20} />
               {label}
@@ -170,7 +159,7 @@ function Appearance() {
               lang={value}
               aria-pressed={locale === value}
               onClick={() => setLocale(value)}
-              className={`min-h-12 rounded-2xl border px-3 font-semibold ${locale === value ? 'border-accent bg-accent/10 text-accent' : 'border-line text-muted hover:bg-sunken'}`}
+              className={`min-h-11 rounded-xl border px-3 font-medium ${locale === value ? 'border-accent bg-accent/10 text-accent' : 'border-line text-muted hover:bg-sunken'}`}
             >
               {label}
             </button>

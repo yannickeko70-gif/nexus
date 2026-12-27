@@ -47,8 +47,8 @@ export function NotificationBanner({ publicKey }: { publicKey: string }) {
   }
 
   return (
-    <div className="mx-4 mb-3 flex items-start gap-3 rounded-2xl bg-accent/10 py-3 pr-1.5 pl-3.5">
-      <Icon icon={state === 'off' ? faBell : faMobileScreen} className="mt-0.5 text-accent" />
+    <div className="mx-4 mb-3 flex items-start gap-3 rounded-[10px] bg-sunken md:mr-2.5 py-3 pr-1.5 pl-3.5">
+      <Icon icon={state === 'off' ? faBell : faMobileScreen} size={15} className="mt-0.5 text-accent" />
       <div className="min-w-0 flex-1 text-sm">
         {state === 'off' ? (
           <>

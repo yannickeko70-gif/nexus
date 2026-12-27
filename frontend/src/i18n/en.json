@@ -437,9 +437,7 @@
   "Pour être prévenu sur ton iPhone :": "To get notified on your iPhone:",
   "touche Partager, puis « Sur l'écran d'accueil », et ouvre Nexus depuis son icône.": "tap Share, then “Add to Home Screen”, and open Nexus from its icon.",
   "Plus tard": "Later",
-  "Navigation": "Navigation",
   "Nexus, accueil": "Nexus, home",
-  "Discussions": "Chats",
   "Passer au thème clair": "Switch to light theme",
   "Passer au thème sombre": "Switch to dark theme",
   "Mon profil": "My profile",
@@ -473,5 +471,13 @@
   "Data et randonnée": "Data and hiking",
   "Retirer {0}": "Remove {0}",
   "{0} :": "{0}:",
-  "{0} %": "{0}%"
+  "{0} %": "{0}%",
+  "Recherche rapide": "Quick search",
+  "Aller à une conversation ou une action": "Go to a conversation or an action",
+  "Où veux-tu aller ?": "Where to?",
+  "Résultats": "Results",
+  "Rien ne correspond à « {0} ».": "Nothing matches “{0}”.",
+  "Épinglées": "Pinned",
+  "Récentes": "Recent",
+  "Écrire à quelqu'un": "Message someone"
 }

@@ -1,3 +1,4 @@
+import { faImages, faBell, faBellSlash } from '@fortawesome/free-regular-svg-icons'
 import { t, plural } from '../../i18n'
 import { useMutation } from '@tanstack/react-query'
 import {
@@ -7,13 +8,10 @@ import {
   faCheck,
   faChevronRight,
   faHourglassHalf,
-  faImages,
   faPalette,
   faQrcode,
   faPen,
   faUserGroup,
-  faBell,
-  faBellSlash,
   faThumbtack,
   faRightFromBracket,
   faUserLarge,
@@ -101,20 +99,20 @@ export function DetailsPanel({
   return (
     <aside
       aria-label={t('Informations')}
-      className="fixed inset-0 z-30 flex flex-col overflow-y-auto border-l border-line bg-surface lg:static lg:w-80 lg:shrink-0"
+      className="fixed inset-0 z-30 flex flex-col overflow-y-auto border-line bg-surface lg:border-l lg:static lg:w-[21rem] lg:shrink-0"
     >
       <header className="flex items-center justify-between px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
-        <h2 className="text-lg">{t('Informations')}</h2>
+        <h2 className="text-base">{t('Informations')}</h2>
         <IconButton label={t('Fermer')} onClick={onClose} className="text-muted hover:bg-sunken">
-          <Icon icon={faXmark} size={20} />
+          <Icon icon={faXmark} size={17} />
         </IconButton>
       </header>
 
       <div className="space-y-6 px-5 pb-6">
         <div className="flex flex-col items-center gap-3 text-center">
-          <ConversationAvatar conversation={conversation} meId={me.id} size={96} />
+          <ConversationAvatar conversation={conversation} meId={me.id} size={72} />
           <div>
-            <p className="font-display text-xl font-semibold">{conversationTitle(conversation, me.id)}</p>
+            <p className="text-lg font-semibold tracking-tight">{conversationTitle(conversation, me.id)}</p>
             {other && <p className="text-muted">@{other.username}</p>}
           </div>
           {(other?.bio ?? conversation.description) && (
@@ -127,22 +125,22 @@ export function DetailsPanel({
           )}
         </div>
 
-        <section className="divide-y divide-line rounded-2xl border border-line">
+        <section className="divide-y divide-line rounded-xl border border-line text-sm">
           <button
             type="button"
             onClick={onOpenMedia}
-            className="flex min-h-13 w-full items-center gap-3 rounded-t-2xl px-3.5 text-left hover:bg-sunken"
+            className="flex min-h-12 w-full items-center gap-3 rounded-t-xl px-3.5 text-left hover:bg-sunken"
           >
             <Icon icon={faImages} size={16} className="text-muted" />
             <span className="flex-1 font-medium">{t('Médias partagés')}</span>
             <Icon icon={faChevronRight} size={13} className="text-muted" />
           </button>
-          <button type="button" onClick={() => setStyling(true)} className="flex min-h-13 w-full items-center gap-3 px-3.5 text-left hover:bg-sunken">
+          <button type="button" onClick={() => setStyling(true)} className="flex min-h-12 w-full items-center gap-3 px-3.5 text-left hover:bg-sunken">
             <Icon icon={faPalette} size={16} className="text-muted" />
             <span className="flex-1 font-medium">{t('Couleur et fond')}</span>
-            <span data-chat-theme={conversation.theme} className="tile size-5 bg-brand" />
+            <span data-chat-theme={conversation.theme} className="size-4 rounded-full bg-brand" />
           </button>
-          <label className="flex items-center gap-3 px-3.5 py-3">
+          <label className="flex items-center gap-3 px-3.5 py-2.5">
             <Icon icon={faHourglassHalf} size={16} className="text-muted" />
             <span className="min-w-0 flex-1 font-medium">{t('Messages éphémères')}</span>
             {canOrganize ? (
@@ -150,7 +148,7 @@ export function DetailsPanel({
                 value={conversation.message_ttl ?? ''}
                 disabled={ttl.isPending}
                 onChange={(event) => ttl.mutate(event.target.value ? Number(event.target.value) : null)}
-                className="w-28 shrink-0 rounded-lg border border-line bg-surface px-2 py-1.5 text-sm"
+                className="w-[7.5rem] shrink-0 rounded-lg border border-line bg-surface px-2 py-1.5 text-sm"
               >
                 {TTLS.map(({ value, label }) => (
                   <option key={label} value={value ?? ''}>
@@ -162,7 +160,7 @@ export function DetailsPanel({
               <span className="text-sm text-muted">{ttlLabel(conversation.message_ttl)}</span>
             )}
           </label>
-          <div className="flex items-center gap-3 px-3.5 py-3">
+          <div className="flex items-center gap-3 px-3.5 py-2.5">
             <Icon icon={faThumbtack} size={16} className="text-muted" />
             <span className="flex-1 font-medium">{t('Épingler en haut')}</span>
             <Switch
@@ -172,7 +170,7 @@ export function DetailsPanel({
               onChange={(pinned) => settings.mutate({ pinned })}
             />
           </div>
-          <label className="flex items-center gap-3 px-3.5 py-3">
+          <label className="flex items-center gap-3 px-3.5 py-2.5">
             <Icon icon={conversation.muted ? faBellSlash : faBell} size={16} className="text-muted" />
             <span className="min-w-0 flex-1 truncate font-medium">{t('Alertes')}</span>
             <select
@@ -214,10 +212,10 @@ export function DetailsPanel({
             <ul className="space-y-1">
               {conversation.members.map((member) => (
                 <li key={member.id} className="flex items-center gap-3 py-1">
-                  <Avatar user={member} size={38} />
+                  <Avatar user={member} size={34} showStatus />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{member.id === me.id ? t('{0} (toi)', member.name) : member.name}</span>
-                    <span className="block text-sm text-muted">
+                    <span className="block text-[13px] text-muted">
                       {[member.role === 'admin' && t('Administrateur'), online.has(member.id) && t('En ligne')].filter(Boolean).join(', ') ||
                         `@${member.username}`}
                     </span>
@@ -234,14 +232,14 @@ export function DetailsPanel({
                         onClick={() => setRole.mutate(member)}
                         className="text-muted hover:bg-sunken"
                       >
-                        {member.role === 'admin' ? <Icon icon={faUserLarge} size={18} /> : <Icon icon={faUserShield} size={18} />}
+                        {member.role === 'admin' ? <Icon icon={faUserLarge} size={15} /> : <Icon icon={faUserShield} size={15} />}
                       </IconButton>
                       <IconButton
                         label={t('Retirer {0} du groupe', member.name)}
                         onClick={() => setToRemove(member)}
-                        className="text-danger hover:bg-danger/10"
+                        className="text-muted hover:bg-danger/10 hover:text-danger"
                       >
-                        <Icon icon={faUserMinus} size={18} />
+                        <Icon icon={faUserMinus} size={15} />
                       </IconButton>
                     </span>
                   )}

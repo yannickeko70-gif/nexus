@@ -5,7 +5,7 @@ export const LinkCard = ({ preview, own }: { preview: LinkPreview; own: boolean 
     href={preview.url}
     target="_blank"
     rel="noopener noreferrer"
-    className={`mx-1.5 mt-1.5 block w-80 max-w-[calc(100%-0.75rem)] overflow-hidden rounded-xl ${own ? 'bg-accent/12 hover:bg-accent/20' : 'bg-sunken hover:brightness-95'}`}
+    className={`mx-1.5 mt-1.5 block w-80 max-w-[calc(100%-0.75rem)] overflow-hidden rounded-xl ${own ? 'bg-white/15 hover:bg-white/20' : 'bg-surface hover:bg-surface/60'}`}
   >
     {preview.image_url && <img src={preview.image_url} alt="" className="aspect-[1.9] w-full object-cover" />}
     <span className="block px-3 py-2.5">

@@ -26,7 +26,7 @@ export function StarredMessages({ conversations, meId }: { conversations: Conver
         const conversation = conversations.find((item) => item.id === message.conversation_id)
         return (
           <li key={message.id}>
-            <Link to={`/c/${message.conversation_id}?message=${message.id}`} className="flex gap-3 rounded-2xl px-3 py-2.5 hover:bg-sunken">
+            <Link to={`/c/${message.conversation_id}?message=${message.id}`} className="flex gap-3 rounded-[10px] px-3 py-2.5 hover:bg-sunken">
               <Icon icon={faStar} size={14} className="mt-1 text-coral" />
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">

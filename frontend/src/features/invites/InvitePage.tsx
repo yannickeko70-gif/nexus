@@ -37,9 +37,9 @@ export function GroupInvitePage() {
   return (
     <Card>
       <div className="flex flex-col items-center gap-3 text-center">
-        <Avatar user={{ id: members_count, name, avatar_url: null }} size={88} />
+        <Avatar user={{ id: members_count, name, avatar_url: null }} size={76} square />
         <p className="text-muted">{t("On t'invite à rejoindre")}</p>
-        <h1 className="-mt-2 text-3xl text-balance">{name}</h1>
+        <h1 className="-mt-2 text-[1.75rem] leading-tight text-balance">{name}</h1>
         <p className="text-muted">{plural(members_count, '{0} membre', '{0} membres')}</p>
         {description && <p className="break-words whitespace-pre-line">{description}</p>}
       </div>
@@ -92,8 +92,8 @@ export function PersonInvitePage() {
   return (
     <Card>
       <div className="flex flex-col items-center gap-3 text-center">
-        {user ? <Avatar user={user} size={88} /> : <Logo size={72} />}
-        <h1 className="text-3xl text-balance">{user ? user.name : `@${username}`}</h1>
+        {user ? <Avatar user={user} size={76} /> : <Logo size={72} />}
+        <h1 className="text-[1.75rem] leading-tight text-balance">{user ? user.name : `@${username}`}</h1>
         <p className="-mt-2 text-muted">{user ? `@${username}` : t("t'invite à discuter sur Nexus")}</p>
         {user?.bio && <p>{user.is_demo ? t(user.bio) : user.bio}</p>}
       </div>
@@ -124,7 +124,7 @@ function useOpen(request: () => Promise<Conversation>) {
 function SignIn({ path, isGuest }: { path: string; isGuest: boolean }) {
   if (isGuest) return <p className="mt-7 text-center text-muted">{t('Tu es dans la démo. Quitte-la et crée un compte, puis rouvre ce lien.')}</p>
 
-  const link = 'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-[15px] font-semibold'
+  const link = 'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] px-4 py-2 text-[15px] font-semibold'
   return (
     <div className="mt-7 space-y-2.5">
       <Link to="/inscription" onClick={() => rememberInvite(path)} className={`${link} bg-brand text-white hover:bg-brand-deep`}>
@@ -138,10 +138,13 @@ function SignIn({ path, isGuest }: { path: string; isGuest: boolean }) {
 }
 
 const Card = ({ children }: { children: ReactNode }) => (
-  <div className="grid min-h-full place-items-center bg-ground px-4 py-10">
+  <div className="grid min-h-dvh place-items-center bg-chrome px-4 py-10">
     <main className="w-full max-w-sm">
-      <div className="rounded-3xl border border-line bg-surface p-7">{children}</div>
-      <Link to="/" className="mx-auto mt-5 flex w-fit items-center gap-2 py-2 text-sm font-semibold text-muted hover:text-ink">
+      <p className="chrome mb-6 flex items-center justify-center gap-2.5 text-xl font-semibold tracking-tight">
+        <Logo size={32} tile={false} /> Nexus
+      </p>
+      <div className="rounded-2xl bg-surface p-7">{children}</div>
+      <Link to="/" className="chrome mx-auto mt-5 flex w-fit items-center gap-2 py-2 text-sm font-medium text-muted hover:text-ink">
         <Icon icon={faArrowLeft} size={13} /> {t('Aller sur Nexus')}
       </Link>
     </main>

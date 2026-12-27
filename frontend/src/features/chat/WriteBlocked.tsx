@@ -17,7 +17,7 @@ export function WriteBlocked({ conversation, meId }: { conversation: Conversatio
   })
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center">
+    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-[15px]">
       {conversation.write_block === 'blocked_by_me' && other ? (
         <>
           <p>{t('Tu as bloqué {0}.', other.name)}</p>

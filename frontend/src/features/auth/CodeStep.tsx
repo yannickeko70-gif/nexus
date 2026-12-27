@@ -28,7 +28,7 @@ export function CodeStep({ onBack }: { onBack: (reason?: string) => void }) {
         <Icon icon={faArrowLeft} size={14} /> {t('Retour')}
       </button>
       <div>
-        <h1 className="text-3xl">{t('Encore une étape')}</h1>
+        <h1 className="text-[1.75rem] leading-tight">{t('Encore une étape')}</h1>
         <p className="mt-1.5 text-muted">
           {recovery
             ? t("Entre l'un des codes de secours que tu as gardés.")

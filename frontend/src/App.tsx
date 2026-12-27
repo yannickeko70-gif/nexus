@@ -10,7 +10,7 @@ import { ChatPage, EmptyChat } from './features/chat/ChatPage'
 import { GroupInvitePage, PersonInvitePage } from './features/invites/InvitePage'
 import { SettingsDialog } from './features/settings/SettingsDialog'
 import { NewConversationDialog } from './features/people/NewConversationDialog'
-import { Rail } from './features/sidebar/Rail'
+import { QuickSwitch } from './features/sidebar/QuickSwitch'
 import { Sidebar } from './features/sidebar/Sidebar'
 import { useAccount, useMe } from './hooks/useAuth'
 import { useConversations } from './hooks/useChat'
@@ -34,7 +34,7 @@ function Session() {
 
   if (isPending) {
     return (
-      <div className="grid h-full place-items-center" role="status" aria-label={t('Chargement')}>
+      <div className="chrome grid h-full place-items-center" role="status" aria-label={t('Chargement')}>
         <Logo size={56} />
       </div>
     )
@@ -42,7 +42,7 @@ function Session() {
 
   if (isError) {
     return (
-      <div className="grid h-full place-content-center justify-items-center gap-4 p-6 text-center">
+      <div className="chrome grid h-full place-content-center justify-items-center gap-4 p-6 text-center">
         <Logo size={56} />
         <h1 className="text-2xl">{t('Petit souci de connexion')}</h1>
         <p className="max-w-sm text-muted">{t("On n'arrive pas à joindre Nexus. Vérifie ta connexion, puis réessaie.")}</p>
@@ -110,6 +110,17 @@ function Shell() {
     if (me.push_key) refreshPush(me.push_key).catch(() => {})
   }, [me.push_key])
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
+      event.preventDefault()
+      // Pas par-dessus une fenêtre déjà ouverte.
+      if (!document.querySelector('dialog[open]')) openDialog('quick')
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [])
+
   // Clic sur une notification alors que Nexus est déjà ouvert.
   useEffect(() => {
     const worker = navigator.serviceWorker as ServiceWorkerContainer | undefined
@@ -120,14 +131,14 @@ function Shell() {
 
   return (
     <div className="flex h-dvh overflow-hidden">
-      <Rail />
-      <div className={`w-full md:block md:w-[21rem] md:shrink-0 lg:w-[23rem] ${inConversation ? 'hidden' : ''}`}>
+      <div className={`w-full md:block md:w-[19rem] md:shrink-0 lg:w-[21rem] ${inConversation ? 'hidden' : ''}`}>
         <Sidebar />
       </div>
-      <main className={`min-w-0 flex-1 md:block ${inConversation ? '' : 'hidden'}`}>
+      <main className={`min-w-0 flex-1 overflow-hidden md:my-2.5 md:mr-2.5 md:block md:rounded-2xl md:bg-surface ${inConversation ? '' : 'hidden'}`}>
         <Outlet />
       </main>
       {dialog === 'new' && <NewConversationDialog onClose={() => openDialog(null)} />}
+      {dialog === 'quick' && <QuickSwitch onClose={() => openDialog(null)} />}
       {dialog === 'settings' && <SettingsDialog onClose={() => openDialog(null)} />}
     </div>
   )
@@ -152,7 +163,7 @@ function Toast() {
       ref={ref}
       popover="manual"
       role="status"
-      className="rise pointer-events-none fixed inset-auto top-4 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl bg-ink px-4 py-3 text-ground shadow-lg"
+      className="rise pointer-events-none fixed inset-auto top-4 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-[10px] bg-ink px-4 py-2.5 text-[15px] text-surface shadow-lg"
     >
       {toast && (
         <span className="flex items-center gap-2.5">

@@ -34,7 +34,7 @@ export function DeviceSettings({ publicKey }: { publicKey: string | null }) {
   if (!publicKey && !prompt) return null
 
   return (
-    <section className="divide-y divide-line rounded-2xl border border-line">
+    <section className="divide-y divide-line rounded-xl border border-line">
       {publicKey && state && (
         <div className="flex items-center gap-3.5 px-4 py-3.5">
           <Icon icon={faBell} className="text-accent" />

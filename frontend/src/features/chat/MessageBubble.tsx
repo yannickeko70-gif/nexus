@@ -1,16 +1,6 @@
+import { faFaceSmile, faFileLines, faClock } from '@fortawesome/free-regular-svg-icons'
 import { t } from '../../i18n'
-import {
-  faBan,
-  faClock,
-  faEllipsis,
-  faFaceSmile,
-  faFileLines,
-  faHourglassHalf,
-  faMicrophone,
-  faReply,
-  faShare,
-  faStar,
-} from '@fortawesome/free-solid-svg-icons'
+import { faBan, faEllipsis, faHourglassHalf, faMicrophone, faReply, faShare, faStar } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from '../../components/Icon'
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { useMessageGestures } from '../../hooks/useMessageGestures'
@@ -34,6 +24,8 @@ type Props = {
   canDelete: boolean
   isFirst: boolean
   isLast: boolean
+  /** Heure et coches sous la bulle : une seule fois pour plusieurs messages d'affilée. */
+  showMeta: boolean
   canAct: boolean
   delivery: Delivery
   isFound: boolean
@@ -45,10 +37,10 @@ type Props = {
 } & MessageHandlers
 
 const bubbleShape = (own: boolean, isLast: boolean) =>
-  `rounded-2xl ${isLast ? (own ? 'rounded-br-[5px]' : 'rounded-bl-[5px]') : ''} ${own ? 'bg-own text-own-ink' : 'bg-surface text-ink'}`
+  `rounded-[18px] ${isLast ? (own ? 'rounded-br-[5px]' : 'rounded-bl-[5px]') : ''} ${own ? 'own-bubble' : 'bg-bubble text-ink'}`
 
 export function MessageBubble(props: Props) {
-  const { message, meId, members, isGroup, canDelete, isFirst, isLast, canAct, delivery, isFound, starred, pinned, canPin, onReact } = props
+  const { message, meId, members, isGroup, canDelete, isFirst, isLast, showMeta, canAct, delivery, isFound, starred, pinned, canPin, onReact } = props
   const own = message.user.id === meId
   // Seul un message qui vient d'arriver s'anime, pas toute la discussion à l'ouverture.
   const [isFresh] = useState(() => Date.now() - Date.parse(message.created_at) < 4000)
@@ -86,6 +78,8 @@ export function MessageBubble(props: Props) {
   const { onReply, onEdit, onDelete, onForward, onPin } = props
   const actions = { onReply, onEdit, onDelete, onForward, onPin, onReact }
 
+  // Une information propre à ce message : sa ligne s'affiche même au milieu d'une série.
+  const flagged = starred || message.edited_at !== null || message.expires_at !== null
   const images = message.attachments.filter((file) => file.is_image)
   const voices = message.attachments.filter((file) => file.voice)
   const files = message.attachments.filter((file) => !file.is_image && !file.voice)
@@ -94,12 +88,12 @@ export function MessageBubble(props: Props) {
     <li
       ref={row}
       id={`message-${message.id}`}
-      className={`group relative ${isFresh ? 'rise' : ''} ${open === 'menu' || open === 'reactions' ? 'z-20' : ''} flex gap-2 rounded-xl ${own ? 'justify-end' : ''} ${isFirst ? 'mt-3' : 'mt-0.5'} ${isFound ? 'found' : ''}`}
+      className={`group relative ${isFresh ? 'rise' : ''} ${open === 'menu' || open === 'reactions' ? 'z-20' : ''} flex gap-2 rounded-xl ${own ? 'justify-end' : ''} ${isFirst ? 'mt-3.5' : 'mt-0.5'} ${!showMeta && (flagged || message.reactions.length > 0) ? 'mb-2' : ''} ${isFound ? 'found' : ''}`}
     >
-      {!own && isGroup && <span className="w-8 shrink-0 self-end">{isLast && <Avatar user={message.user} size={32} />}</span>}
+      {!own && isGroup && <span className="w-8 shrink-0">{isFirst && <Avatar user={message.user} size={32} />}</span>}
 
       <div className={`flex max-w-[85%] min-w-0 flex-col md:max-w-[70%] ${own ? 'items-end' : 'items-start'}`}>
-        {!own && isGroup && isFirst && <p className="mb-1 ml-1 text-sm font-semibold text-accent">{message.user.name}</p>}
+        {!own && isGroup && isFirst && <p className="mb-1 ml-1 text-[13px] leading-tight font-semibold">{message.user.name}</p>}
 
         <div
           className={`relative max-w-full ${offset === 0 ? 'transition-transform duration-200' : ''}`}
@@ -114,7 +108,7 @@ export function MessageBubble(props: Props) {
             </span>
           )}
           {message.deleted ? (
-            <p className="flex items-center gap-2 rounded-2xl border border-line px-3.5 py-2 text-muted italic">
+            <p className="flex items-center gap-2 rounded-[18px] border border-line bg-surface px-3.5 py-2 text-muted">
               <Icon icon={faBan} size={13} /> {t('Message supprimé')}
             </p>
           ) : (
@@ -124,7 +118,7 @@ export function MessageBubble(props: Props) {
               onContextMenu={(event) => window.matchMedia('(hover: none)').matches && event.preventDefault()}
             >
               {message.forwarded && (
-                <p className={`flex items-center gap-1.5 px-3.5 pt-2 text-xs italic ${own ? 'text-own-muted' : 'text-muted'}`}>
+                <p className={`flex items-center gap-1.5 px-3.5 pt-2 text-xs ${own ? 'text-own-muted' : 'text-muted'}`}>
                   <Icon icon={faShare} size={11} /> {t('Transféré')}
                 </p>
               )}
@@ -137,26 +131,21 @@ export function MessageBubble(props: Props) {
                 <FileLink key={file.id} file={file} own={own} />
               ))}
               {message.link_preview && <LinkCard preview={message.link_preview} own={own} />}
-              <div className={`px-3.5 pb-2 ${voices.length > 0 ? '-mt-4' : 'pt-2'}`}>
-                {message.poll ? (
-                  <PollCard message={message} poll={message.poll} members={members} meId={meId} own={own} canAct={canAct} />
-                ) : (
-                  message.body && <Text body={message.body} mentions={message.mentions} members={members} meId={meId} />
-                )}
-                <Meta own={own}>
-                  {message.expires_at && <Icon icon={faHourglassHalf} size={10} label={t('Disparaît le {0}', formatExpiry(message.expires_at))} />}
-                  {starred && <Icon icon={faStar} size={11} label={t('Important')} className="text-coral" />}
-                  {message.edited_at && <span>{t('modifié')}</span>}
-                  <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
-                  {own && <Ticks status={delivery} />}
-                </Meta>
-              </div>
+              {message.body && (
+                <div className="px-3.5 py-2">
+                  {message.poll ? (
+                    <PollCard message={message} poll={message.poll} members={members} meId={meId} own={own} canAct={canAct} />
+                  ) : (
+                    <Text body={message.body} mentions={message.mentions} members={members} meId={meId} />
+                  )}
+                </div>
+              )}
             </div>
           )}
 
           {!message.deleted && (
             <div
-              className={`absolute -top-9 z-10 flex rounded-xl border border-line bg-surface p-0.5 text-ink shadow-md touch:hidden ${own ? 'right-1' : 'left-1'} ${
+              className={`absolute -top-8 z-10 flex rounded-[10px] border border-line bg-surface p-0.5 text-ink shadow-sm touch:hidden ${own ? 'right-1' : 'left-1'} ${
                 open
                   ? ''
                   : 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:opacity-100'
@@ -188,7 +177,7 @@ export function MessageBubble(props: Props) {
               )}
               {open === 'menu' && (
                 <div
-                  className={`pop absolute z-30 w-80 rounded-2xl border border-line bg-surface p-1.5 shadow-xl ${own ? 'right-0' : 'left-0'} ${upward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'}`}
+                  className={`pop absolute z-30 w-72 rounded-xl border border-line bg-surface p-1.5 shadow-xl ${own ? 'right-0' : 'left-0'} ${upward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'}`}
                 >
                   <MessageActions {...menu} {...actions} />
                 </div>
@@ -203,12 +192,24 @@ export function MessageBubble(props: Props) {
           </Sheet>
         )}
 
+        {!message.deleted && (showMeta || flagged) && (
+          <Meta own={own}>
+            {message.expires_at && <Icon icon={faHourglassHalf} size={10} label={t('Disparaît le {0}', formatExpiry(message.expires_at))} />}
+            {starred && <Icon icon={faStar} size={11} label={t('Important')} className="text-coral" />}
+            {message.edited_at && <span>{t('modifié')}</span>}
+            <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
+            {own && <Ticks status={delivery} />}
+          </Meta>
+        )}
+
         {message.reactions.length > 0 && (
           <ul className="mt-1 flex flex-wrap gap-1">
             {message.reactions.map(({ emoji, user_ids }) => {
               const mine = user_ids.includes(meId)
               const names = listNames(
-                user_ids.map((id) => (id === meId ? 'toi' : firstName(members.find((member) => member.id === id) ?? { name: t('Ancien membre') }))),
+                user_ids.map((id) =>
+                  id === meId ? t('Toi') : firstName(members.find((member) => member.id === id) ?? { name: t('Ancien membre') }),
+                ),
               )
               return (
                 <li key={emoji}>
@@ -219,7 +220,7 @@ export function MessageBubble(props: Props) {
                     title={names}
                     disabled={!canAct}
                     onClick={() => onReact(message, emoji)}
-                    className={`flex min-h-7 items-center gap-1 rounded-full border px-2 text-sm font-medium ${mine ? 'border-accent bg-accent/15' : 'border-line bg-surface'}`}
+                    className={`flex min-h-7 items-center gap-1 rounded-full border px-2 text-sm font-medium ${mine ? 'border-accent/50 bg-accent/10' : 'border-line bg-surface'}`}
                   >
                     {emoji} <span>{user_ids.length}</span>
                   </button>
@@ -254,13 +255,13 @@ export function OutgoingBubble({ item, me }: { item: OutgoingMessage; me: Accoun
                 </p>
               ))}
             {item.body && <Text body={item.body} />}
-            {!item.error && (
-              <Meta own>
-                <Icon icon={faClock} size={13} /> {t('Envoi…')}
-              </Meta>
-            )}
           </div>
         </div>
+        {!item.error && (
+          <Meta own>
+            <Icon icon={faClock} size={12} /> {t('Envoi…')}
+          </Meta>
+        )}
         {item.error && (
           <p role="alert" className="mt-1 text-right text-sm text-danger">
             {item.error}{' '}
@@ -286,14 +287,14 @@ const Action = ({ label, expanded, onClick, children }: ActionProps) => (
     title={label}
     aria-expanded={expanded}
     onClick={onClick}
-    className="grid size-9 place-items-center rounded-lg text-muted hover:bg-sunken hover:text-ink"
+    className="grid size-8 place-items-center rounded-lg text-muted hover:bg-sunken hover:text-ink"
   >
     {children}
   </button>
 )
 
 const Meta = ({ own, children }: { own: boolean; children: ReactNode }) => (
-  <p className={`mt-0.5 flex items-center justify-end gap-1.5 text-xs ${own ? 'text-own-muted' : 'text-muted'}`}>{children}</p>
+  <p className={`mx-1 mt-1 flex items-center gap-1.5 text-xs leading-4 text-muted ${own ? 'justify-end' : ''}`}>{children}</p>
 )
 
 function Quote({ reply, own, onClick }: { reply: ReplyPreview; own: boolean; onClick?: () => void }) {
@@ -302,7 +303,7 @@ function Quote({ reply, own, onClick }: { reply: ReplyPreview; own: boolean; onC
       type="button"
       onClick={onClick}
       disabled={!onClick}
-      className={`mx-1.5 mt-1.5 block w-[calc(100%-0.75rem)] rounded-xl px-3 py-1.5 text-left text-sm ${own ? 'bg-accent/12' : 'bg-sunken'}`}
+      className={`mx-1.5 mt-1.5 block w-[calc(100%-0.75rem)] rounded-xl px-3 py-1.5 text-left text-sm ${own ? 'bg-white/15' : 'bg-ink/6'}`}
     >
       <span className="block font-semibold">{reply.user_name}</span>
       <span className={`line-clamp-2 break-words ${own ? 'text-own-muted' : 'text-muted'}`}>{replyText(reply)}</span>
@@ -312,15 +313,9 @@ function Quote({ reply, own, onClick }: { reply: ReplyPreview; own: boolean; onC
 
 function Images({ images, onOpen }: { images: Attachment[]; onOpen: (image: LightboxImage) => void }) {
   return (
-    <div className={`grid gap-1 p-1 ${images.length > 1 ? 'grid-cols-2' : ''}`}>
+    <div className={`grid gap-0.5 ${images.length > 1 ? 'grid-cols-2' : ''}`}>
       {images.map((image) => (
-        <button
-          key={image.id}
-          type="button"
-          onClick={() => onOpen(image)}
-          aria-label={t('Agrandir {0}', image.name)}
-          className="overflow-hidden rounded-xl"
-        >
+        <button key={image.id} type="button" onClick={() => onOpen(image)} aria-label={t('Agrandir {0}', image.name)} className="overflow-hidden">
           <img
             src={image.url}
             alt={image.name}
@@ -340,11 +335,11 @@ function FileLink({ file, own }: { file: Attachment; own: boolean }) {
     <a
       href={file.url}
       download={file.name}
-      className={`mx-1.5 mt-1.5 flex items-center gap-3 rounded-xl px-3 py-2.5 ${own ? 'bg-accent/12 hover:bg-accent/20' : 'bg-sunken hover:brightness-95'}`}
+      className={`mx-1.5 mt-1.5 flex items-center gap-3 rounded-xl px-3 py-2.5 ${own ? 'bg-white/15 hover:bg-white/20' : 'bg-surface hover:bg-surface/60'}`}
     >
-      <Icon icon={fileIcon(file)} size={24} className="shrink-0" />
+      <Icon icon={fileIcon(file)} size={20} />
       <span className="min-w-0">
-        <span className="block truncate font-semibold">{file.name}</span>
+        <span className="block truncate font-medium">{file.name}</span>
         <span className={`text-sm ${own ? 'text-own-muted' : 'text-muted'}`}>{formatSize(file.size)}</span>
       </span>
     </a>

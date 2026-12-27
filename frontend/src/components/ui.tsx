@@ -1,20 +1,33 @@
+import { faEye, faEyeSlash } from '@fortawesome/free-regular-svg-icons'
 import { t } from '../i18n'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
-import { faCheck, faCircleExclamation, faEye, faEyeSlash, faLock, faXmark } from '@fortawesome/free-solid-svg-icons'
+import { faCheck, faCircleExclamation, faLock, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from './Icon'
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ComponentProps, type ReactNode } from 'react'
 import type { Conversation, User } from '../lib/types'
 import { usePresence } from '../stores/presence'
 
-const AVATAR_COLORS = ['#3949d1', '#0f7b8a', '#8a3fd1', '#c23b78', '#1f6fd6', '#2c7a55', '#b4562a', '#5b56c9']
+/** Fond doux et texte foncé de la même teinte : les visages se distinguent sans prendre toute la place. */
+const AVATAR_COLORS = [
+  ['#e2e5ff', '#2a35a8'],
+  ['#d8eef0', '#17565f'],
+  ['#eae3fb', '#54359c'],
+  ['#fbe1ea', '#8f2a50'],
+  ['#dde9fb', '#234a86'],
+  ['#dcf0e5', '#1c5c40'],
+  ['#fbe6da', '#87401a'],
+  ['#f8ecc9', '#6d5010'],
+]
 
-type AvatarProps = { user: Pick<User, 'id' | 'name' | 'avatar_url'>; size?: number; showStatus?: boolean }
+type AvatarProps = { user: Pick<User, 'id' | 'name' | 'avatar_url'>; size?: number; showStatus?: boolean; square?: boolean }
 
-export function Avatar({ user, size = 44, showStatus = false }: AvatarProps) {
+export function Avatar({ user, size = 44, showStatus = false, square = false }: AvatarProps) {
   // Photo introuvable : on revient aux initiales.
   const [broken, setBroken] = useState<string | null>(null)
   const online = usePresence((state) => showStatus && state.online.has(user.id))
+  const shape = square ? 'tile' : 'rounded-full'
+  const [background, color] = AVATAR_COLORS[user.id % AVATAR_COLORS.length]
   const initials = user.name
     .split(/\s+/)
     .slice(0, 2)
@@ -25,18 +38,18 @@ export function Avatar({ user, size = 44, showStatus = false }: AvatarProps) {
   return (
     <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
       {user.avatar_url && user.avatar_url !== broken ? (
-        <img src={user.avatar_url} alt="" onError={() => setBroken(user.avatar_url)} className="tile size-full object-cover" />
+        <img src={user.avatar_url} alt="" onError={() => setBroken(user.avatar_url)} className={`${shape} size-full object-cover`} />
       ) : (
         <span
           aria-hidden="true"
-          className="tile flex size-full items-center justify-center font-semibold text-white"
-          style={{ background: AVATAR_COLORS[user.id % AVATAR_COLORS.length], fontSize: size * 0.36 }}
+          className={`${shape} flex size-full items-center justify-center font-semibold`}
+          style={{ background, color, fontSize: size * 0.36 }}
         >
           {initials}
         </span>
       )}
       {online && (
-        <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-surface bg-[#1fb866]">
+        <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-surface bg-online">
           <span className="sr-only">{t('En ligne')}</span>
         </span>
       )}
@@ -44,7 +57,7 @@ export function Avatar({ user, size = 44, showStatus = false }: AvatarProps) {
   )
 }
 
-/** L'autre personne, la photo du groupe, ou à défaut ses deux premiers membres superposés. */
+/** L'autre personne, ou la photo du groupe, à défaut ses initiales. */
 export function ConversationAvatar({
   conversation,
   meId,
@@ -56,29 +69,17 @@ export function ConversationAvatar({
   size?: number
   showStatus?: boolean
 }) {
-  const [first, second] = conversation.members.filter((member) => member.id !== meId)
-  if (conversation.type === 'direct' && first) return <Avatar user={first} size={size} showStatus={showStatus} />
-  if (conversation.avatar_url)
-    return <Avatar user={{ id: conversation.id, name: conversation.name ?? t('Groupe'), avatar_url: conversation.avatar_url }} size={size} />
-  if (!second) return first ? <Avatar user={first} size={size} /> : null
-  return (
-    <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
-      <span className="absolute top-0 right-0">
-        <Avatar user={first} size={size * 0.68} />
-      </span>
-      <span className="absolute bottom-0 left-0">
-        <Avatar user={second} size={size * 0.68} />
-      </span>
-    </span>
-  )
+  const other = conversation.type === 'direct' && conversation.members.find((member) => member.id !== meId)
+  if (other) return <Avatar user={other} size={size} showStatus={showStatus} />
+  return <Avatar user={{ id: conversation.id, name: conversation.name ?? t('Groupe'), avatar_url: conversation.avatar_url }} size={size} square />
 }
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'quiet' | 'danger'; busy?: boolean }
 
 const VARIANTS = {
-  primary: 'bg-brand text-white hover:bg-brand-deep',
-  quiet: 'border border-line bg-surface text-ink hover:bg-sunken',
-  danger: 'border border-danger/40 text-danger hover:bg-danger/10',
+  primary: 'bg-brand text-on-brand hover:bg-brand-deep',
+  quiet: 'border border-line bg-surface text-ink hover:border-muted/40 hover:bg-sunken',
+  danger: 'border border-danger/30 text-danger hover:bg-danger/8',
 }
 
 export function Button({ variant = 'primary', busy, disabled, className = '', type = 'button', ...props }: ButtonProps) {
@@ -87,7 +88,7 @@ export function Button({ variant = 'primary', busy, disabled, className = '', ty
       type={type}
       disabled={disabled || busy}
       aria-busy={busy}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-[15px] font-semibold disabled:opacity-55 ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] px-4 py-2 text-[15px] font-semibold transition-colors disabled:opacity-50 ${VARIANTS[variant]} ${className}`}
       {...props}
     />
   )
@@ -99,7 +100,7 @@ export function IconButton({ label, className = '', ...props }: ButtonHTMLAttrib
       type="button"
       aria-label={label}
       title={label}
-      className={`inline-flex size-10 shrink-0 items-center justify-center rounded-lg disabled:opacity-40 ${className}`}
+      className={`inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] transition-colors disabled:opacity-40 ${className}`}
       {...props}
     />
   )
@@ -112,7 +113,7 @@ export function Field({ label, error, hint, icon, trailing, ...props }: FieldPro
   const note = error ?? hint
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium">
         {label}
       </label>
       <div className="group/field relative">
@@ -163,18 +164,18 @@ export function Dialog({ title, onClose, wide = false, children }: { title: stri
         onClose()
       }}
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
-      className={`pop ${wide ? 'w-[min(46rem,calc(100vw-2rem))]' : 'w-[min(30rem,calc(100vw-2rem))]'} max-h-[min(44rem,calc(100dvh-2rem))] rounded-2xl bg-surface text-ink`}
+      className={`pop ${wide ? 'w-[min(46rem,calc(100vw-2rem))]' : 'w-[min(30rem,calc(100vw-2rem))]'} max-h-[min(44rem,calc(100dvh-2rem))] rounded-2xl bg-surface text-ink shadow-2xl`}
     >
       <div className="flex max-h-[inherit] flex-col">
-        <header className="flex items-center justify-between gap-4 py-3 pr-3 pl-5">
-          <h2 id={titleId} className="text-xl">
+        <header className="flex items-center justify-between gap-4 border-b border-line py-2.5 pr-2.5 pl-5">
+          <h2 id={titleId} className="text-[17px]">
             {title}
           </h2>
           <IconButton label={t('Fermer')} onClick={onClose} className="text-muted hover:bg-sunken">
-            <Icon icon={faXmark} size={20} />
+            <Icon icon={faXmark} size={17} />
           </IconButton>
         </header>
-        <div className="min-h-0 overflow-y-auto px-5 pb-5">{children}</div>
+        <div className="min-h-0 overflow-y-auto px-5 pt-5 pb-5">{children}</div>
       </div>
     </dialog>
   )
@@ -215,7 +216,7 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
 
 export function Notice({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="flex items-start gap-2.5 rounded-xl bg-danger/10 px-3.5 py-2.5 text-danger">
+    <p role="alert" className="flex items-start gap-2.5 rounded-[10px] bg-danger/10 px-3.5 py-2.5 text-danger">
       <Icon icon={faCircleExclamation} className="mt-[3px]" /> <span>{children}</span>
     </p>
   )
@@ -225,8 +226,8 @@ export function Notice({ children }: { children: ReactNode }) {
 export function EmptyState({ icon, title, children }: { icon: IconDefinition; title: string; children?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-      <span className="tile mb-1 grid size-14 place-items-center bg-accent/12 text-accent">
-        <Icon icon={icon} size={24} />
+      <span className="mb-1 grid size-12 place-items-center rounded-full bg-accent/10 text-accent">
+        <Icon icon={icon} size={19} />
       </span>
       <p className="font-semibold">{title}</p>
       {children && <div className="max-w-xs text-sm text-muted">{children}</div>}
@@ -265,14 +266,7 @@ export function Logo({ size = 32, tile = true }: { size?: number; tile?: boolean
         fill="#fff"
         d="M392 172h240a210 210 0 0 1 210 210v180a210 210 0 0 1-210 210H440L312 877c-32 26-68 8-68-29v-94c0-40-62-74-62-192V382a210 210 0 0 1 210-210z"
       />
-      <path
-        fill="none"
-        stroke={tile ? '#2b3bff' : 'var(--brand)'}
-        strokeWidth="88"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M392 612V332l240 280V332"
-      />
+      <path fill="none" stroke="#2b3bff" strokeWidth="88" strokeLinecap="round" strokeLinejoin="round" d="M392 612V332l240 280V332" />
       <circle cx="632" cy="332" r="76" fill="#ff9466" />
     </svg>
   )
@@ -313,7 +307,7 @@ export function PasswordField(props: Omit<ComponentProps<typeof Field>, 'type' |
           aria-label={visible ? t('Masquer le mot de passe') : t('Afficher le mot de passe')}
           aria-pressed={visible}
           onClick={() => setVisible((value) => !value)}
-          className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-muted hover:text-ink"
+          className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-[10px] text-muted hover:text-ink"
         >
           <Icon icon={visible ? faEyeSlash : faEye} size={17} />
         </button>
@@ -343,7 +337,7 @@ export function Switch({
       onClick={() => onChange(!checked)}
       className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${checked ? 'bg-brand' : 'bg-muted/50'}`}
     >
-      <span className={`absolute top-1 left-1 size-5 rounded-full bg-white transition-transform ${checked ? 'translate-x-5' : ''}`} />
+      <span className={`absolute top-1 left-1 size-5 rounded-full bg-white shadow-sm transition-transform ${checked ? 'translate-x-5' : ''}`} />
     </button>
   )
 }

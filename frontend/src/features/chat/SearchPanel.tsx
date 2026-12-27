@@ -12,15 +12,15 @@ export function SearchPanel({ conversation, meId, onClose }: { conversation: Con
   return (
     <aside
       aria-label={t('Rechercher dans la conversation')}
-      className="fixed inset-x-0 bottom-0 z-30 flex h-[60dvh] flex-col rounded-t-2xl border-line bg-surface shadow-2xl lg:static lg:h-auto lg:w-80 lg:shrink-0 lg:rounded-none lg:border-l lg:shadow-none"
+      className="fixed inset-x-0 bottom-0 z-30 flex h-[60dvh] flex-col rounded-t-2xl border-line bg-surface shadow-2xl lg:static lg:h-auto lg:w-[21rem] lg:shrink-0 lg:rounded-none lg:border-l lg:shadow-none"
     >
       <header className="flex items-center justify-between px-5 py-3">
-        <h2 className="text-lg">{t('Rechercher')}</h2>
+        <h2 className="text-base">{t('Rechercher')}</h2>
         <IconButton label={t('Fermer')} onClick={onClose} className="text-muted hover:bg-sunken">
           <Icon icon={faXmark} />
         </IconButton>
       </header>
-      <label className="mx-4 mb-3 flex items-center gap-2.5 rounded-xl bg-sunken px-3.5 focus-within:ring-2 focus-within:ring-accent">
+      <label className="mx-4 mb-3 flex items-center gap-2.5 rounded-[10px] bg-sunken px-3.5 focus-within:ring-2 focus-within:ring-accent">
         <Icon icon={faMagnifyingGlass} size={15} className="text-muted" />
         <span className="sr-only">{t('Texte à chercher dans cette conversation')}</span>
         <input

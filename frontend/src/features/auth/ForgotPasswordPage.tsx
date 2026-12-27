@@ -1,5 +1,6 @@
+import { faEnvelope } from '@fortawesome/free-regular-svg-icons'
 import { t } from '../../i18n'
-import { faArrowLeft, faCheck, faEnvelope, faKey, faPaperPlane } from '@fortawesome/free-solid-svg-icons'
+import { faArrowLeft, faCheck, faKey, faPaperPlane } from '@fortawesome/free-solid-svg-icons'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
@@ -76,7 +77,7 @@ export function ForgotPasswordPage() {
 
       {step === 'email' && (
         <form onSubmit={onSubmit(sendCode)} className="space-y-5" noValidate>
-          <h1 className="text-3xl">{t('Ça arrive à tout le monde')}</h1>
+          <h1 className="text-[1.75rem] leading-tight">{t('Ça arrive à tout le monde')}</h1>
           <p className="text-muted">{t("Donne-nous l'adresse e-mail de ton compte, on t'envoie un code à 6 chiffres.")}</p>
           {general && <Notice>{general}</Notice>}
           <Field
@@ -98,7 +99,7 @@ export function ForgotPasswordPage() {
 
       {step === 'code' && (
         <form onSubmit={onSubmit(() => verify(code))} className="space-y-5" noValidate>
-          <h1 className="text-3xl">{t('Regarde tes e-mails')}</h1>
+          <h1 className="text-[1.75rem] leading-tight">{t('Regarde tes e-mails')}</h1>
           <p className="text-muted">
             {t('Si un compte existe pour')} <strong className="font-semibold break-all text-ink">{email}</strong>
             {t(", un code vient d'y être envoyé. Il est valable 10 minutes. Regarde aussi dans les courriers indésirables.")}
@@ -135,7 +136,7 @@ export function ForgotPasswordPage() {
 
       {step === 'password' && (
         <form onSubmit={onSubmit(save)} className="space-y-5" noValidate>
-          <h1 className="text-3xl">{t('Choisis un nouveau mot de passe')}</h1>
+          <h1 className="text-[1.75rem] leading-tight">{t('Choisis un nouveau mot de passe')}</h1>
           <p className="text-muted">
             {t("Il s'affiche pour que tu puisses le vérifier. Tous tes appareils seront déconnectés, puis tu te connecteras avec lui.")}
           </p>

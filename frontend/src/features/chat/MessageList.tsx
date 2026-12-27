@@ -204,10 +204,10 @@ export function MessageList({ conversation, me: account, jump, isAdmin, ...actio
   return (
     <div className="wallpaper relative min-h-0 flex-1" data-wallpaper={conversation.wallpaper}>
       <div ref={scroller} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain [overflow-anchor:none]" tabIndex={-1}>
-        <div ref={content} className="mx-auto flex min-h-full max-w-4xl flex-col justify-end px-3 py-4 md:px-6">
+        <div ref={content} className="mx-auto flex min-h-full max-w-[56rem] flex-col justify-end px-3 py-4 md:px-7">
           {hasNextPage && <div ref={sentinel} />}
           {isFetchingNextPage && <p className="py-3 text-center text-sm text-muted">{t('Chargement des messages précédents…')}</p>}
-          {isPending && <p className="my-auto text-center text-muted">{t('Chargement des messages…')}</p>}
+          {isPending && <LoadingMessages />}
           {isError && messages.length === 0 && (
             <div className="my-auto space-y-3 text-center">
               <p>{t("Les messages n'ont pas pu être chargés.")}</p>
@@ -231,16 +231,20 @@ export function MessageList({ conversation, me: account, jump, isAdmin, ...actio
               const isUnreadStart = message.id === firstUnreadId
               return (
                 <Fragment key={message.id}>
-                  {startsDay && <li className="my-4 text-center text-sm font-medium text-muted">{formatDay(message.created_at)}</li>}
+                  {startsDay && (
+                    <li className="my-5 text-center text-[13px] font-medium text-muted">
+                      <span className="rounded-full bg-surface px-3 py-1">{formatDay(message.created_at)}</span>
+                    </li>
+                  )}
                   {isUnreadStart && (
-                    <li id="nouveaux-messages" className="my-4 flex items-center gap-3 text-sm font-semibold">
-                      <span className="h-0.5 flex-1 bg-coral" />
+                    <li id="nouveaux-messages" className="my-5 flex items-center gap-3 text-[13px] font-semibold">
+                      <span className="h-px flex-1 bg-coral" />
                       {t('Nouveaux messages')}
-                      <span className="h-0.5 flex-1 bg-coral" />
+                      <span className="h-px flex-1 bg-coral" />
                     </li>
                   )}
                   {message.type === 'system' ? (
-                    <li className="my-3 flex items-center justify-center gap-2 text-center text-sm text-muted">
+                    <li className="my-3 flex items-center justify-center gap-2 text-center text-[13px] text-muted">
                       <Icon icon={faCircleInfo} size={12} /> {systemText(message.body)}
                     </li>
                   ) : (
@@ -252,6 +256,11 @@ export function MessageList({ conversation, me: account, jump, isAdmin, ...actio
                       canDelete={message.user.id === meId || (isAdmin && conversation.type === 'group')}
                       isFirst={isUnreadStart || !follows(previous, message)}
                       isLast={!messages[index + 1] || !follows(message, messages[index + 1])}
+                      showMeta={
+                        !messages[index + 1] ||
+                        !follows(message, messages[index + 1]) ||
+                        deliveryOf(message, conversation, meId) !== deliveryOf(messages[index + 1], conversation, meId)
+                      }
                       canAct={conversation.write_block === null}
                       delivery={deliveryOf(message, conversation, meId)}
                       pinned={conversation.pinned_message?.id === message.id}
@@ -282,10 +291,10 @@ export function MessageList({ conversation, me: account, jump, isAdmin, ...actio
         <button
           type="button"
           onClick={() => scrollToBottom(true)}
-          className="absolute right-5 bottom-4 flex h-11 items-center gap-2 rounded-full border border-line bg-surface px-3 font-semibold shadow-md hover:bg-sunken"
+          className="absolute right-5 bottom-4 flex h-10 items-center gap-2 rounded-full border border-line bg-surface px-3 font-semibold shadow-md hover:bg-sunken"
         >
           {conversation.unread_count > 0 && <span className="rounded-full bg-coral px-2 text-sm text-coral-ink">{conversation.unread_count}</span>}
-          <Icon icon={faArrowDown} size={20} aria-hidden="true" />
+          <Icon icon={faArrowDown} size={15} />
           <span className="sr-only">{t('Aller aux derniers messages')}</span>
         </button>
       )}
@@ -294,6 +303,14 @@ export function MessageList({ conversation, me: account, jump, isAdmin, ...actio
     </div>
   )
 }
+
+const LoadingMessages = () => (
+  <div role="status" aria-label={t('Chargement des messages…')} className="space-y-4 pb-6">
+    {['w-56', 'w-40 ml-auto', 'w-72', 'w-48 ml-auto', 'w-64 ml-auto'].map((shape) => (
+      <span key={shape} className={`skeleton block h-11 !rounded-2xl ${shape}`} />
+    ))}
+  </div>
+)
 
 function TypingIndicator({ conversation }: { conversation: Conversation }) {
   const typing = usePresence((state) => state.typing[conversation.id])

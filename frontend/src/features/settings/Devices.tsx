@@ -37,7 +37,7 @@ export function Devices() {
       {isPending && <p className="py-3 text-muted">{t('Un instant…')}</p>}
       {isError && <p className="py-3 text-danger">{t("La liste n'a pas pu être chargée.")}</p>}
       {data && (
-        <ul className="divide-y divide-line rounded-2xl border border-line">
+        <ul className="divide-y divide-line rounded-xl border border-line">
           {data.map((device) => (
             <li key={device.id} className="flex min-h-16 items-center gap-3.5 py-2 pr-2 pl-4">
               <Icon icon={device.mobile ? faMobileScreen : faDesktop} size={19} className="text-accent" />

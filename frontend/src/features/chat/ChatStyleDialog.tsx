@@ -27,12 +27,13 @@ export function ChatStyleDialog({ conversation, onClose }: { conversation: Conve
       <div
         data-chat-theme={conversation.theme}
         data-wallpaper={conversation.wallpaper}
-        className="wallpaper flex flex-col gap-1.5 rounded-2xl border border-line bg-ground p-4"
+        className="wallpaper flex flex-col gap-1.5 rounded-2xl border border-line bg-surface p-4"
         aria-hidden="true"
       >
-        <span className="w-fit rounded-2xl rounded-bl-[5px] bg-surface px-3.5 py-2">{t('Tu aimes cette couleur ?')}</span>
-        <span className="flex w-fit items-end gap-2 self-end rounded-2xl rounded-br-[5px] bg-own px-3.5 py-2 text-own-ink">
-          {t('Oui, on la garde !')} <Ticks status="read" size={12} />
+        <span className="w-fit rounded-2xl rounded-bl-[5px] bg-bubble px-3.5 py-2">{t('Tu aimes cette couleur ?')}</span>
+        <span className="own-bubble w-fit self-end rounded-2xl rounded-br-[5px] px-3.5 py-2">{t('Oui, on la garde !')}</span>
+        <span className="self-end">
+          <Ticks status="read" size={12} />
         </span>
       </div>
 
@@ -47,8 +48,8 @@ export function ChatStyleDialog({ conversation, onClose }: { conversation: Conve
             onClick={() => save.mutate({ theme: value })}
             className="flex flex-col items-center gap-1.5 text-[11px] font-medium"
           >
-            <span className="tile grid size-10 place-items-center bg-brand text-white">
-              {conversation.theme === value && <Icon icon={faCheck} size={17} />}
+            <span className="grid size-9 place-items-center rounded-full bg-brand text-white">
+              {conversation.theme === value && <Icon icon={faCheck} size={14} />}
             </span>
             {label}
           </button>
@@ -67,7 +68,7 @@ export function ChatStyleDialog({ conversation, onClose }: { conversation: Conve
           >
             <span
               data-wallpaper={value}
-              className={`wallpaper block h-16 w-full rounded-xl border-2 bg-ground ${conversation.wallpaper === value ? 'border-accent' : 'border-line'}`}
+              className={`wallpaper block h-16 w-full rounded-xl border-2 bg-surface ${conversation.wallpaper === value ? 'border-accent' : 'border-line'}`}
             />
             {label}
           </button>

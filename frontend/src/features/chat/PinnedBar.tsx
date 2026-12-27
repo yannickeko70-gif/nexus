@@ -11,15 +11,15 @@ export function PinnedBar({ message, canUnpin, onUnpin }: { message: Message; ca
   const navigate = useNavigate()
 
   return (
-    <div className="flex items-center gap-1 border-b border-line bg-surface pr-3 md:pr-5">
+    <div className="flex items-center gap-1 border-b border-line bg-ground pr-3">
       <button
         type="button"
         onClick={() => navigate(`/c/${message.conversation_id}?message=${message.id}`, { replace: true })}
-        className="flex min-h-12 min-w-0 flex-1 items-center gap-3 py-1.5 pl-5 text-left hover:bg-sunken md:pl-7"
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-1.5 pl-4 text-left hover:bg-sunken md:pl-7"
       >
         <Icon icon={faThumbtack} size={14} className="text-accent" />
         <span className="min-w-0 text-sm">
-          <span className="block font-semibold text-accent">{t('Message épinglé')}</span>
+          <span className="sr-only">{t('Message épinglé')}</span>
           <span className="block truncate">
             <span className="text-muted">{t('{0} :', message.user.name)} </span>
             {messagePreview(message)}
@@ -28,7 +28,7 @@ export function PinnedBar({ message, canUnpin, onUnpin }: { message: Message; ca
       </button>
       {canUnpin && (
         <IconButton label={t('Désépingler le message')} onClick={onUnpin} className="text-muted hover:bg-sunken">
-          <Icon icon={faXmark} size={16} />
+          <Icon icon={faXmark} size={14} />
         </IconButton>
       )}
     </div>

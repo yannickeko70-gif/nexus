@@ -67,16 +67,16 @@ export function PollCard({ message, poll, members, meId, own, canAct }: Props) {
                 title={count > 0 ? listNames(option.user_ids.map(nameOf)) : undefined}
                 disabled={!canAct || poll.closed || vote.isPending}
                 onClick={() => choose(option.id)}
-                className={`relative block w-full overflow-hidden rounded-xl border px-3 py-2 text-left ${chosen ? 'border-accent' : own ? 'border-accent/25' : 'border-line'}`}
+                className={`relative block w-full overflow-hidden rounded-[10px] border px-3 py-2 text-left ${chosen ? 'border-accent' : own ? 'border-white/30' : 'border-line'} ${own ? '' : 'bg-surface'}`}
               >
                 <span
                   aria-hidden="true"
-                  className={`absolute inset-y-0 left-0 transition-[width] duration-300 ${chosen ? 'bg-accent/25' : 'bg-accent/12'}`}
+                  className={`absolute inset-y-0 left-0 transition-[width] duration-300 ${chosen ? 'bg-accent/20' : 'bg-accent/8'}`}
                   style={{ width: `${share}%` }}
                 />
                 <span className="relative flex items-center gap-2.5">
                   <span
-                    className={`grid size-5 shrink-0 place-items-center border ${poll.multiple ? 'rounded-md' : 'rounded-full'} ${chosen ? 'border-brand bg-brand text-white' : 'border-current opacity-45'}`}
+                    className={`grid size-5 shrink-0 place-items-center border ${poll.multiple ? 'rounded-md' : 'rounded-full'} ${chosen ? 'border-brand bg-brand text-on-brand' : 'border-current opacity-45'}`}
                   >
                     {chosen && <Icon icon={faCheck} size={10} />}
                   </span>

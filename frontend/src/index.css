@@ -4,41 +4,50 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 @custom-variant touch (@media (hover: none));
 
-/* Couleurs tirées du logo : le bleu porte la marque et les actions, le corail signale seulement ce qui est nouveau. */
+/*
+ * Couleurs tirées du logo : le bleu porte la marque et les actions, le corail signale seulement ce qui est nouveau.
+ * « --chrome » est le cadre bleu nuit ; les conversations se posent dessus comme une feuille.
+ */
 :root {
   color-scheme: light;
   --brand: #2b3bff;
-  --brand-deep: #2130e0;
-  --accent: #2b3bff;
+  --brand-deep: #1f2de0;
+  --on-brand: #ffffff;
+  --accent: #2331d9;
   --read: #2b3bff;
-  --ground: #f1f3fb;
+  --chrome: #10143a;
+  --ground: #f7f8fc;
   --surface: #ffffff;
-  --sunken: #eceefa;
-  --ink: #12142b;
-  --muted: #5b5f7e;
-  --line: #e0e3f2;
-  --own: #dfe3ff;
-  --own-ink: #12142b;
-  --own-muted: #595e88;
+  --sunken: #f1f2f8;
+  --bubble: #eff0f6;
+  --ink: #14172f;
+  --muted: #5c6079;
+  --line: #e4e6f0;
+  --own: #2b3bff;
+  --own-ink: #ffffff;
+  --own-muted: #d9ddff;
   --danger: #c4253a;
+  --online: #1a9a5c;
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --brand: #3646ff;
-  --brand-deep: #4b59ff;
-  --accent: #a3adff;
+  --brand: #3f4eff;
+  --brand-deep: #5562ff;
+  --accent: #a9b2ff;
   --read: #5ec8ff;
-  --ground: #0d0f20;
-  --surface: #171a31;
-  --sunken: #212542;
-  --ink: #eef0fc;
-  --muted: #a4a9c9;
-  --line: #2a2f50;
-  --own: #2c3580;
-  --own-ink: #f4f5ff;
-  --own-muted: #b9bfe8;
+  --chrome: #0a0c1e;
+  --ground: #181b33;
+  --surface: #14172b;
+  --sunken: #1e2240;
+  --bubble: #232744;
+  --ink: #eceefb;
+  --muted: #a2a7c6;
+  --line: #282d4d;
+  --own: #3f4eff;
+  --own-muted: #dcdfff;
   --danger: #ff8f9c;
+  --online: #45d08c;
 }
 
 @theme inline {
@@ -46,6 +55,10 @@
   --font-display: 'Onest Variable', system-ui, sans-serif;
   --color-brand: var(--brand);
   --color-brand-deep: var(--brand-deep);
+  --color-on-brand: var(--on-brand);
+  --color-chrome: var(--chrome);
+  --color-bubble: var(--bubble);
+  --color-online: var(--online);
   --color-accent: var(--accent);
   --color-read: var(--read);
   --color-ground: var(--ground);
@@ -70,12 +83,12 @@
   }
 
   body {
-    @apply bg-ground font-sans text-ink antialiased;
+    @apply bg-chrome font-sans text-[15px] text-ink antialiased;
   }
 
   h1,
   h2 {
-    @apply font-bold tracking-tight;
+    @apply font-semibold tracking-tight;
   }
 
   button:not(:disabled) {
@@ -87,7 +100,7 @@
     outline-offset: 2px;
   }
 
-  .bg-brand :focus-visible {
+  [class~='own-bubble'] :focus-visible {
     outline-color: #ffffff;
   }
 
@@ -111,13 +124,54 @@
   }
 }
 
-/* La forme de l'icône de Nexus : un carré aux coins très ronds. */
+/* La forme de l'icône de Nexus, réservée aux groupes : les personnes sont rondes. */
 @utility tile {
-  border-radius: 34%;
+  border-radius: 28%;
+}
+
+/* Tout ce qui se pose sur le cadre bleu nuit : les mêmes composants y prennent d'autres couleurs. */
+@utility chrome {
+  color-scheme: dark;
+  --surface: var(--chrome);
+  --sunken: rgb(255 255 255 / 0.09);
+  --ink: #ffffff;
+  --muted: #aeb4dc;
+  --line: rgb(255 255 255 / 0.12);
+  --accent: #b9c1ff;
+  --read: #5ec8ff;
+  --danger: #ff9ba6;
+  --online: #45d08c;
+  background-color: var(--chrome);
+  color: var(--ink);
+}
+
+/* Dans mes bulles, posées sur un bleu plein, les accents passent en blanc. */
+@utility own-bubble {
+  background-color: var(--own);
+  color: var(--own-ink);
+  --on-brand: var(--own);
+  --brand: #ffffff;
+  --brand-deep: #e6e9ff;
+  --accent: #ffffff;
+  --ink: #ffffff;
+  --muted: var(--own-muted);
+}
+
+/* Emplacement gris pendant un chargement. */
+@utility skeleton {
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--muted) 22%, transparent);
+  animation: skeleton 1.4s infinite ease-in-out;
+}
+
+@keyframes skeleton {
+  50% {
+    opacity: 0.45;
+  }
 }
 
 @utility field {
-  @apply w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 sm:text-[15px];
+  @apply w-full rounded-[10px] border border-line bg-surface px-3.5 py-2.5 text-base text-ink placeholder:text-muted hover:border-muted/50 focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15 sm:text-[15px];
 }
 
 @keyframes typing-dot {
@@ -201,81 +255,62 @@
 }
 
 /* Couleur d'une conversation. Les coches « lu » gardent leur bleu : elles doivent rester reconnaissables partout. */
+/* Déclaré ici pour suivre la couleur choisie, et non celle de Nexus. */
+[data-chat-theme] {
+  --own: var(--brand);
+  --own-muted: rgb(255 255 255 / 0.82);
+}
 [data-chat-theme='coral'] {
   --brand: #d4481a;
   --brand-deep: #b83b12;
   --accent: #c2410c;
-  --own: #ffe1d3;
-  --own-muted: #85523d;
 }
 [data-chat-theme='amber'] {
   --brand: #a86200;
   --brand-deep: #8d5200;
   --accent: #935600;
-  --own: #ffeabf;
-  --own-muted: #735620;
 }
 [data-chat-theme='forest'] {
   --brand: #117a4b;
   --brand-deep: #0c653d;
   --accent: #0f7045;
-  --own: #d3f2e1;
-  --own-muted: #3f6853;
 }
 [data-chat-theme='violet'] {
   --brand: #7c3aed;
   --brand-deep: #6a28d9;
   --accent: #7030dd;
-  --own: #ebe0ff;
-  --own-muted: #675387;
 }
 [data-chat-theme='rose'] {
   --brand: #cf2670;
   --brand-deep: #b41d5f;
   --accent: #bf1f66;
-  --own: #ffdfec;
-  --own-muted: #844a63;
 }
 [data-chat-theme='graphite'] {
   --brand: #3f4459;
   --brand-deep: #2f3345;
   --accent: #454a61;
-  --own: #dfe1ea;
-  --own-muted: #575b6e;
 }
 
 [data-theme='dark'] {
   [data-chat-theme='coral'] {
     --accent: #ffa07a;
-    --own: #6b2d16;
-    --own-muted: #f0bda8;
   }
   [data-chat-theme='amber'] {
     --accent: #ffc566;
-    --own: #5c3d0c;
-    --own-muted: #e8cc98;
   }
   [data-chat-theme='forest'] {
     --accent: #6fdca8;
-    --own: #14503a;
-    --own-muted: #a5dcc3;
   }
   [data-chat-theme='violet'] {
     --accent: #c3a6ff;
-    --own: #4a2b86;
-    --own-muted: #d0bdf3;
   }
   [data-chat-theme='rose'] {
     --accent: #ff9cc3;
-    --own: #6d2345;
-    --own-muted: #f3b9d1;
   }
   [data-chat-theme='graphite'] {
     --brand: #596080;
     --brand-deep: #6a7295;
     --accent: #bcc2dc;
-    --own: #3a3f55;
-    --own-muted: #bfc4d9;
   }
 }
 

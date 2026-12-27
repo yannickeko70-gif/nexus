@@ -25,7 +25,7 @@ export function PrivacySettings({ me }: { me: Account }) {
 
   return (
     <div className="space-y-6">
-      <div className="divide-y divide-line rounded-2xl border border-line">
+      <div className="divide-y divide-line rounded-xl border border-line">
         <Row
           icon={faClock}
           title={t('Montrer ma présence')}

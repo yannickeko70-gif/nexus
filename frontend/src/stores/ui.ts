@@ -15,15 +15,21 @@ function readTheme(): Theme {
 
 export type ToastKind = 'success' | 'error' | 'info'
 
-type Ui = { theme: Theme; dialog: 'new' | 'settings' | null; toast: { id: number; text: string; kind: ToastKind } | null }
+type Ui = { theme: Theme; dialog: 'new' | 'settings' | 'quick' | null; toast: { id: number; text: string; kind: ToastKind } | null }
 
 export const useUi = create<Ui>(() => ({ theme: readTheme(), dialog: null, toast: null }))
 
 const prefersDark = window.matchMedia('(prefers-color-scheme: dark)')
 
-export function applyTheme() {
+export const isDark = () => {
   const { theme } = useUi.getState()
-  const dark = theme === 'dark' || (theme === 'system' && prefersDark.matches)
+  return theme === 'dark' || (theme === 'system' && prefersDark.matches)
+}
+
+export function applyTheme() {
+  const dark = isDark()
+  // La barre du téléphone prend la couleur du cadre.
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0a0c1e' : '#10143a')
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
 }
 prefersDark.addEventListener('change', applyTheme)

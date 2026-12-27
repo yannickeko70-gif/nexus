@@ -1,6 +1,7 @@
+import { faFileLines, faImage } from '@fortawesome/free-regular-svg-icons'
 import { t } from '../../i18n'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { faArrowLeft, faFileLines, faImage, faMicrophone } from '@fortawesome/free-solid-svg-icons'
+import { faArrowLeft, faMicrophone } from '@fortawesome/free-solid-svg-icons'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
@@ -36,13 +37,13 @@ export function MediaPanel({ conversation, onBack }: { conversation: Conversatio
   return (
     <aside
       aria-label={t('Médias partagés')}
-      className="fixed inset-0 z-30 flex flex-col border-l border-line bg-surface lg:static lg:w-80 lg:shrink-0"
+      className="fixed inset-0 z-30 flex flex-col border-l border-line bg-surface lg:static lg:w-[21rem] lg:shrink-0"
     >
       <header className="flex items-center gap-1 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
         <IconButton label={t('Revenir aux informations')} onClick={onBack} className="text-muted hover:bg-sunken">
           <Icon icon={faArrowLeft} />
         </IconButton>
-        <h2 className="text-lg">{t('Médias partagés')}</h2>
+        <h2 className="text-base">{t('Médias partagés')}</h2>
       </header>
 
       <div className="mx-4 grid grid-cols-3 gap-1 rounded-xl bg-sunken p-1" role="group" aria-label={t('Type de média')}>
@@ -52,7 +53,7 @@ export function MediaPanel({ conversation, onBack }: { conversation: Conversatio
             type="button"
             aria-pressed={item === tab}
             onClick={() => setTab(item)}
-            className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold ${item === tab ? 'bg-surface text-ink' : 'text-muted'}`}
+            className={`flex min-h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold ${item === tab ? 'bg-surface text-ink shadow-sm' : 'text-muted'}`}
           >
             <Icon icon={item.icon} size={13} /> {item.label}
           </button>

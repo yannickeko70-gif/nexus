@@ -72,14 +72,14 @@ export function VoicePlayer({ file, own }: { file: Attachment; own: boolean }) {
   const bars = waveform.length > 0 ? waveform : Array.from({ length: 40 }, () => 30)
 
   return (
-    <div className="flex w-64 max-w-full items-center gap-3 px-2.5 pt-2.5">
+    <div className="flex w-64 max-w-full items-center gap-3 p-2.5">
       <button
         type="button"
         aria-label={isPlaying ? t('Mettre en pause') : t('Écouter le message vocal, {0}', formatDuration(duration))}
         onClick={() => void play()}
-        className="tile grid size-11 shrink-0 place-items-center bg-brand text-white hover:bg-brand-deep"
+        className="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-on-brand hover:bg-brand-deep"
       >
-        <Icon icon={isPlaying ? faPause : faPlay} size={16} />
+        <Icon icon={isPlaying ? faPause : faPlay} size={14} />
       </button>
       <div className="min-w-0 flex-1">
         <div className="flex h-8 cursor-pointer items-center gap-[2px]" onClick={seek} aria-hidden="true">

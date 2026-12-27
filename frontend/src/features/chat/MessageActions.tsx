@@ -1,6 +1,7 @@
+import { faCopy, faStar, faTrashCan } from '@fortawesome/free-regular-svg-icons'
 import { t } from '../../i18n'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
-import { faCopy, faPen, faReply, faShare, faStar, faThumbtack, faTrashCan } from '@fortawesome/free-solid-svg-icons'
+import { faPen, faReply, faShare, faThumbtack } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from '../../components/Icon'
 import { toggleStar } from '../../hooks/useStars'
 import { REACTIONS } from '../../lib/constants'
