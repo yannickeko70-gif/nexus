@@ -41,7 +41,10 @@ export function stopTyping(conversationId: number, userId: number) {
 export function startTyping(conversationId: number, userId: number) {
   const key = `${conversationId}:${userId}`
   clearTimeout(timers.get(key))
-  timers.set(key, setTimeout(() => stopTyping(conversationId, userId), 4000))
+  timers.set(
+    key,
+    setTimeout(() => stopTyping(conversationId, userId), 4000),
+  )
   setState((state) => {
     const current = state.typing[conversationId] ?? []
     return current.includes(userId) ? state : { typing: { ...state.typing, [conversationId]: [...current, userId] } }

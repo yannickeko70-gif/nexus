@@ -4,6 +4,8 @@ export type User = {
   username: string
   bio: string | null
   avatar_url: string | null
+  /** Contact fictif ou visiteur de la démo. */
+  is_demo: boolean
   last_seen_at: string | null
 }
 
@@ -16,12 +18,16 @@ export type Realtime = {
   scheme: string | null
 }
 
-export type Account = User & { email: string; realtime: Realtime }
+export type Account = User & { email: string; is_guest: boolean; push_key: string | null; realtime: Realtime }
 
 export type Member = User & {
   role: 'admin' | 'member'
   last_read_message_id: number | null
+  last_delivered_message_id: number | null
 }
+
+/** « waveform » : hauteur des barres du message vocal, de 0 à 100. */
+export type Voice = { duration: number; waveform: number[] }
 
 export type Attachment = {
   id: number
@@ -31,6 +37,7 @@ export type Attachment = {
   width: number | null
   height: number | null
   is_image: boolean
+  voice: Voice | null
   url: string
 }
 
@@ -39,6 +46,7 @@ export type ReplyPreview = {
   body: string | null
   user_name: string
   has_attachments: boolean
+  is_voice: boolean
   deleted: boolean
 }
 
@@ -65,6 +73,9 @@ export type Conversation = {
   name: string | null
   members: Member[]
   last_message: Message | null
+  pinned: boolean
+  muted: boolean
+  write_block: 'blocked_by_me' | 'unavailable' | null
   unread_count: number
   last_message_at: string
 }

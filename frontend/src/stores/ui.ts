@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
 export type Theme = 'system' | 'light' | 'dark'
-const THEME_KEY = 'palabre-theme'
+const THEME_KEY = 'nexus-theme'
 
 function readTheme(): Theme {
   try {
@@ -12,9 +12,9 @@ function readTheme(): Theme {
   }
 }
 
-type Ui = { theme: Theme; toast: { id: number; text: string } | null }
+type Ui = { theme: Theme; dialog: 'new' | 'settings' | null; toast: { id: number; text: string } | null }
 
-export const useUi = create<Ui>(() => ({ theme: readTheme(), toast: null }))
+export const useUi = create<Ui>(() => ({ theme: readTheme(), dialog: null, toast: null }))
 
 const prefersDark = window.matchMedia('(prefers-color-scheme: dark)')
 
@@ -34,6 +34,8 @@ export function setTheme(theme: Theme) {
   }
   applyTheme()
 }
+
+export const openDialog = (dialog: Ui['dialog']) => useUi.setState({ dialog })
 
 let toastTimer: ReturnType<typeof setTimeout>
 

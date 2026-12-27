@@ -47,6 +47,8 @@ export function formatSize(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} Mo`
 }
 
+export const formatDuration = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
+
 export const firstName = (user: Pick<User, 'name'>) => user.name.split(' ')[0]
 
 export const otherMember = (conversation: Conversation, meId: number) =>
@@ -55,16 +57,26 @@ export const otherMember = (conversation: Conversation, meId: number) =>
 export const conversationTitle = (conversation: Conversation, meId: number) =>
   conversation.type === 'group' ? (conversation.name ?? 'Groupe') : (otherMember(conversation, meId)?.name ?? 'Compte supprimé')
 
+/** Statut d'un de mes messages : dans un groupe, il faut que tout le monde l'ait reçu, puis lu. */
+export function deliveryOf(message: Message, conversation: Conversation, meId: number): 'sent' | 'delivered' | 'read' {
+  const others = conversation.members.filter((member) => member.id !== meId)
+  const all = (key: 'last_read_message_id' | 'last_delivered_message_id') =>
+    others.length > 0 && others.every((member) => (member[key] ?? 0) >= message.id)
+  if (all('last_read_message_id')) return 'read'
+  return all('last_delivered_message_id') ? 'delivered' : 'sent'
+}
+
 export function messagePreview(message: Message) {
   if (message.deleted) return 'Message supprimé'
   if (message.body) return message.body
   if (message.attachments.length === 0) return ''
+  if (message.attachments[0].voice) return 'Message vocal'
   const onlyImages = message.attachments.every((file) => file.is_image)
   if (message.attachments.length > 1) return `${message.attachments.length} ${onlyImages ? 'photos' : 'fichiers'}`
   return onlyImages ? 'Photo' : message.attachments[0].name
 }
 
 export const replyText = (reply: ReplyPreview) =>
-  reply.deleted ? 'Message supprimé' : (reply.body ?? (reply.has_attachments ? 'Pièce jointe' : ''))
+  reply.deleted ? 'Message supprimé' : (reply.body ?? (reply.is_voice ? 'Message vocal' : reply.has_attachments ? 'Pièce jointe' : ''))
 
 export const listNames = (names: string[]) => new Intl.ListFormat('fr-FR', { type: 'conjunction' }).format(names)

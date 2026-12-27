@@ -1,13 +1,18 @@
 import { useEffect, useRef } from 'react'
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useMatch } from 'react-router-dom'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useMatch, useNavigate } from 'react-router-dom'
 import { Button, Logo } from './components/ui'
 import { AuthPage } from './features/auth/AuthPage'
+import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage'
 import { ChatPage, EmptyChat } from './features/chat/ChatPage'
+import { SettingsDialog } from './features/settings/SettingsDialog'
+import { NewConversationDialog } from './features/people/NewConversationDialog'
+import { Rail } from './features/sidebar/Rail'
 import { Sidebar } from './features/sidebar/Sidebar'
 import { useAccount, useMe } from './hooks/useAuth'
 import { useConversations } from './hooks/useChat'
 import { useRealtime } from './hooks/useRealtime'
-import { useUi } from './stores/ui'
+import { refreshPush } from './lib/push'
+import { openDialog, useUi } from './stores/ui'
 
 export default function App() {
   return (
@@ -51,6 +56,7 @@ function Session() {
   ) : (
     <Routes>
       <Route path="/connexion" element={<AuthPage key="login" mode="login" />} />
+      <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
       <Route path="/inscription" element={<AuthPage key="register" mode="register" />} />
       <Route path="*" element={<Navigate to="/connexion" replace />} />
     </Routes>
@@ -63,23 +69,48 @@ function Shell() {
   useRealtime(me.id)
   const inConversation = useMatch('/c/:id') !== null
   const { data: conversations = [] } = useConversations()
-  const unread = conversations.reduce((total, conversation) => total + conversation.unread_count, 0)
+  // Les conversations en sourdine gardent leur compteur, mais ne réclament pas l'attention.
+  const unread = conversations.reduce((total, conversation) => total + (conversation.muted ? 0 : conversation.unread_count), 0)
+  const dialog = useUi((state) => state.dialog)
+  const navigate = useNavigate()
 
+  // Nombre de messages non lus : dans l'onglet, et sur l'icône de l'appli installée.
   useEffect(() => {
-    document.title = unread > 0 ? `(${unread}) Palabre` : 'Palabre'
+    const showBadge = (count: number) => {
+      const badge = navigator as { setAppBadge?: (count: number) => Promise<void> }
+      badge.setAppBadge?.(count).catch(() => {})
+    }
+    document.title = unread > 0 ? `(${unread}) Nexus` : 'Nexus'
+    showBadge(unread)
     return () => {
-      document.title = 'Palabre'
+      document.title = 'Nexus'
+      showBadge(0)
     }
   }, [unread])
 
+  useEffect(() => {
+    if (me.push_key) refreshPush(me.push_key).catch(() => {})
+  }, [me.push_key])
+
+  // Clic sur une notification alors que Nexus est déjà ouvert.
+  useEffect(() => {
+    const worker = navigator.serviceWorker as ServiceWorkerContainer | undefined
+    const onMessage = (event: MessageEvent) => event.data?.type === 'open' && navigate(event.data.path)
+    worker?.addEventListener('message', onMessage)
+    return () => worker?.removeEventListener('message', onMessage)
+  }, [navigate])
+
   return (
     <div className="flex h-dvh overflow-hidden">
-      <div className={`w-full md:block md:w-[22rem] md:shrink-0 ${inConversation ? 'hidden' : ''}`}>
+      <Rail />
+      <div className={`w-full md:block md:w-[21rem] md:shrink-0 lg:w-[23rem] ${inConversation ? 'hidden' : ''}`}>
         <Sidebar />
       </div>
       <main className={`min-w-0 flex-1 md:block ${inConversation ? '' : 'hidden'}`}>
         <Outlet />
       </main>
+      {dialog === 'new' && <NewConversationDialog onClose={() => openDialog(null)} />}
+      {dialog === 'settings' && <SettingsDialog onClose={() => openDialog(null)} />}
     </div>
   )
 }
@@ -101,7 +132,7 @@ function Toast() {
       ref={ref}
       popover="manual"
       role="status"
-      className="pointer-events-none fixed inset-auto top-4 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-lg bg-ink px-4 py-3 text-ground shadow-lg"
+      className="pointer-events-none fixed inset-auto top-4 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-xl bg-ink px-4 py-3 text-ground shadow-lg"
     >
       {toast?.text}
     </div>

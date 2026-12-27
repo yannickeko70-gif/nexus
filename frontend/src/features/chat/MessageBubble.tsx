@@ -1,12 +1,14 @@
-import { Check, CheckCheck, Clock, Copy, FileText, Pencil, Reply, SmilePlus, Trash2 } from 'lucide-react'
+import { faClock, faCopy, faFaceSmile, faFileLines, faMicrophone, faPen, faReply, faTrashCan } from '@fortawesome/free-solid-svg-icons'
+import { Icon } from '../../components/Icon'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Avatar } from '../../components/ui'
+import { Avatar, Ticks, type Delivery } from '../../components/ui'
 import { REACTIONS } from '../../lib/constants'
-import { firstName, formatSize, formatTime, listNames, replyText } from '../../lib/format'
-import type { Attachment, Member, Message, ReplyPreview } from '../../lib/types'
+import { firstName, formatDuration, formatSize, formatTime, listNames, replyText } from '../../lib/format'
+import type { Account, Attachment, Member, Message, ReplyPreview } from '../../lib/types'
 import { discard, retry, type OutgoingMessage } from '../../stores/outbox'
 import { notify } from '../../stores/ui'
 import type { LightboxImage } from './Lightbox'
+import { VoicePlayer } from './VoicePlayer'
 
 type Props = {
   message: Message
@@ -16,7 +18,8 @@ type Props = {
   canDelete: boolean
   isFirst: boolean
   isLast: boolean
-  isRead: boolean
+  canAct: boolean
+  delivery: Delivery
   isFound: boolean
   onJump: (id: number) => void
   onOpenImage: (image: LightboxImage) => void
@@ -27,10 +30,10 @@ type Props = {
 }
 
 const bubbleShape = (own: boolean, isLast: boolean) =>
-  `rounded-2xl ${isLast ? (own ? 'rounded-br-[4px]' : 'rounded-bl-[4px]') : ''} ${own ? 'bg-own text-own-ink' : 'bg-surface text-ink'}`
+  `rounded-2xl ${isLast ? (own ? 'rounded-br-[5px]' : 'rounded-bl-[5px]') : ''} ${own ? 'bg-own text-own-ink' : 'bg-surface text-ink'}`
 
 export function MessageBubble(props: Props) {
-  const { message, meId, members, isGroup, canDelete, isFirst, isLast, isRead, isFound, onReact } = props
+  const { message, meId, members, isGroup, canDelete, isFirst, isLast, canAct, delivery, isFound, onReact } = props
   const own = message.user.id === meId
   const [active, setActive] = useState(false)
   const [picking, setPicking] = useState(false)
@@ -60,7 +63,8 @@ export function MessageBubble(props: Props) {
   }
 
   const images = message.attachments.filter((file) => file.is_image)
-  const files = message.attachments.filter((file) => !file.is_image)
+  const voices = message.attachments.filter((file) => file.voice)
+  const files = message.attachments.filter((file) => !file.is_image && !file.voice)
 
   return (
     <li
@@ -71,7 +75,7 @@ export function MessageBubble(props: Props) {
       {!own && isGroup && <span className="w-8 shrink-0 self-end">{isLast && <Avatar user={message.user} size={32} />}</span>}
 
       <div className={`flex max-w-[85%] min-w-0 flex-col md:max-w-[70%] ${own ? 'items-end' : 'items-start'}`}>
-        {!own && isGroup && isFirst && <p className="mb-1 ml-1 text-sm font-semibold text-leaf">{message.user.name}</p>}
+        {!own && isGroup && isFirst && <p className="mb-1 ml-1 text-sm font-semibold text-accent">{message.user.name}</p>}
 
         <div className="relative max-w-full">
           {message.deleted ? (
@@ -86,15 +90,18 @@ export function MessageBubble(props: Props) {
             >
               {message.reply_to && <Quote reply={message.reply_to} own={own} onClick={() => props.onJump(message.reply_to!.id)} />}
               {images.length > 0 && <Images images={images} onOpen={props.onOpenImage} />}
+              {voices.map((file) => (
+                <VoicePlayer key={file.id} file={file} own={own} />
+              ))}
               {files.map((file) => (
                 <FileLink key={file.id} file={file} own={own} />
               ))}
-              <div className="px-3.5 py-2">
+              <div className={`px-3.5 pb-2 ${voices.length > 0 ? '-mt-4' : 'pt-2'}`}>
                 {message.body && <Text body={message.body} />}
                 <Meta own={own}>
                   {message.edited_at && <span>modifié</span>}
                   <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
-                  {own && (isRead ? <CheckCheck size={15} aria-label="Lu" className="text-mango" /> : <Check size={15} aria-label="Envoyé" />)}
+                  {own && <Ticks status={delivery} />}
                 </Meta>
               </div>
             </div>
@@ -122,12 +129,16 @@ export function MessageBubble(props: Props) {
                 ))
               ) : (
                 <>
-                  <Action label="Réagir" onClick={() => setPicking(true)}>
-                    <SmilePlus size={18} />
-                  </Action>
-                  <Action label="Répondre" onClick={act(() => props.onReply(message))}>
-                    <Reply size={18} />
-                  </Action>
+                  {canAct && (
+                    <>
+                      <Action label="Réagir" onClick={() => setPicking(true)}>
+                        <Icon icon={faFaceSmile} size={17} />
+                      </Action>
+                      <Action label="Répondre" onClick={act(() => props.onReply(message))}>
+                        <Icon icon={faReply} size={16} />
+                      </Action>
+                    </>
+                  )}
                   {message.body && (
                     <Action
                       label="Copier le texte"
@@ -138,17 +149,17 @@ export function MessageBubble(props: Props) {
                         ),
                       )}
                     >
-                      <Copy size={17} />
+                      <Icon icon={faCopy} size={17} />
                     </Action>
                   )}
-                  {own && (
+                  {own && canAct && voices.length === 0 && (
                     <Action label="Modifier" onClick={act(() => props.onEdit(message))}>
-                      <Pencil size={17} />
+                      <Icon icon={faPen} size={17} />
                     </Action>
                   )}
                   {canDelete && (
                     <Action label="Supprimer" danger onClick={act(() => props.onDelete(message))}>
-                      <Trash2 size={17} />
+                      <Icon icon={faTrashCan} size={17} />
                     </Action>
                   )}
                 </>
@@ -161,7 +172,9 @@ export function MessageBubble(props: Props) {
           <ul className="mt-1 flex flex-wrap gap-1">
             {message.reactions.map(({ emoji, user_ids }) => {
               const mine = user_ids.includes(meId)
-              const names = listNames(user_ids.map((id) => (id === meId ? 'toi' : firstName(members.find((member) => member.id === id) ?? { name: 'Ancien membre' }))))
+              const names = listNames(
+                user_ids.map((id) => (id === meId ? 'toi' : firstName(members.find((member) => member.id === id) ?? { name: 'Ancien membre' }))),
+              )
               return (
                 <li key={emoji}>
                   <button
@@ -169,8 +182,9 @@ export function MessageBubble(props: Props) {
                     aria-pressed={mine}
                     aria-label={`${emoji}, ${names}`}
                     title={names}
+                    disabled={!canAct}
                     onClick={() => onReact(message, emoji)}
-                    className={`flex min-h-7 items-center gap-1 rounded-full border px-2 text-sm font-medium ${mine ? 'border-leaf bg-leaf/15' : 'border-line bg-surface'}`}
+                    className={`flex min-h-7 items-center gap-1 rounded-full border px-2 text-sm font-medium ${mine ? 'border-accent bg-accent/15' : 'border-line bg-surface'}`}
                   >
                     {emoji} <span>{user_ids.length}</span>
                   </button>
@@ -185,23 +199,29 @@ export function MessageBubble(props: Props) {
 }
 
 /** Message pas encore confirmé par le serveur. */
-export function OutgoingBubble({ item, meId }: { item: OutgoingMessage; meId: number }) {
+export function OutgoingBubble({ item, me }: { item: OutgoingMessage; me: Account }) {
   return (
     <li className="mt-1 flex justify-end">
       <div className="flex max-w-[85%] flex-col items-end md:max-w-[70%]">
         <div className={`max-w-full overflow-hidden ${bubbleShape(true, true)} ${item.error ? '' : 'opacity-75'}`}>
           {item.reply_to && <Quote reply={item.reply_to} own />}
           <div className="px-3.5 py-2">
-            {item.files.map((file, index) => (
-              <p key={index} className="flex items-center gap-2 py-0.5">
-                <FileText size={17} className="shrink-0" aria-hidden="true" />
-                <span className="truncate">{file.name}</span>
+            {item.voice && (
+              <p className="flex items-center gap-2 py-0.5">
+                <Icon icon={faMicrophone} size={16} /> Message vocal, {formatDuration(item.voice.duration)}
               </p>
-            ))}
+            )}
+            {!item.voice &&
+              item.files.map((file, index) => (
+                <p key={index} className="flex items-center gap-2 py-0.5">
+                  <Icon icon={faFileLines} size={17} className="shrink-0" aria-hidden="true" />
+                  <span className="truncate">{file.name}</span>
+                </p>
+              ))}
             {item.body && <Text body={item.body} />}
             {!item.error && (
               <Meta own>
-                <Clock size={13} aria-hidden="true" /> Envoi…
+                <Icon icon={faClock} size={13} aria-hidden="true" /> Envoi…
               </Meta>
             )}
           </div>
@@ -209,7 +229,7 @@ export function OutgoingBubble({ item, meId }: { item: OutgoingMessage; meId: nu
         {item.error && (
           <p role="alert" className="mt-1 text-right text-sm text-danger">
             {item.error}{' '}
-            <button type="button" className="font-semibold underline underline-offset-2" onClick={() => retry(item, meId)}>
+            <button type="button" className="font-semibold underline underline-offset-2" onClick={() => retry(item, me)}>
               Réessayer
             </button>{' '}
             <button type="button" className="font-semibold underline underline-offset-2" onClick={() => discard(item.client_id)}>
@@ -244,7 +264,7 @@ function Quote({ reply, own, onClick }: { reply: ReplyPreview; own: boolean; onC
       type="button"
       onClick={onClick}
       disabled={!onClick}
-      className={`mx-1.5 mt-1.5 block w-[calc(100%-0.75rem)] rounded-xl px-3 py-1.5 text-left text-sm ${own ? 'bg-black/20' : 'bg-sunken'}`}
+      className={`mx-1.5 mt-1.5 block w-[calc(100%-0.75rem)] rounded-xl px-3 py-1.5 text-left text-sm ${own ? 'bg-accent/12' : 'bg-sunken'}`}
     >
       <span className="block font-semibold">{reply.user_name}</span>
       <span className={`line-clamp-2 break-words ${own ? 'text-own-muted' : 'text-muted'}`}>{replyText(reply)}</span>
@@ -256,7 +276,13 @@ function Images({ images, onOpen }: { images: Attachment[]; onOpen: (image: Ligh
   return (
     <div className={`grid gap-1 p-1 ${images.length > 1 ? 'grid-cols-2' : ''}`}>
       {images.map((image) => (
-        <button key={image.id} type="button" onClick={() => onOpen(image)} aria-label={`Agrandir ${image.name}`} className="overflow-hidden rounded-xl">
+        <button
+          key={image.id}
+          type="button"
+          onClick={() => onOpen(image)}
+          aria-label={`Agrandir ${image.name}`}
+          className="overflow-hidden rounded-xl"
+        >
           <img
             src={image.url}
             alt={image.name}
@@ -276,9 +302,9 @@ function FileLink({ file, own }: { file: Attachment; own: boolean }) {
     <a
       href={file.url}
       download={file.name}
-      className={`mx-1.5 mt-1.5 flex items-center gap-3 rounded-xl px-3 py-2.5 ${own ? 'bg-black/20 hover:bg-black/30' : 'bg-sunken hover:brightness-95'}`}
+      className={`mx-1.5 mt-1.5 flex items-center gap-3 rounded-xl px-3 py-2.5 ${own ? 'bg-accent/12 hover:bg-accent/20' : 'bg-sunken hover:brightness-95'}`}
     >
-      <FileText size={24} className="shrink-0" aria-hidden="true" />
+      <Icon icon={faFileLines} size={24} className="shrink-0" aria-hidden="true" />
       <span className="min-w-0">
         <span className="block truncate font-semibold">{file.name}</span>
         <span className={`text-sm ${own ? 'text-own-muted' : 'text-muted'}`}>{formatSize(file.size)}</span>

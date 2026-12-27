@@ -16,8 +16,10 @@ use Throwable;
 
 class MessageService
 {
+    public function __construct(private PushService $push) {}
+
     /**
-     * @param  array{body?: ?string, client_id?: ?string, reply_to_id?: ?int}  $data
+     * @param  array{body?: ?string, client_id?: ?string, reply_to_id?: ?int, voice?: ?array{duration: int, waveform?: array<int, int>}}  $data
      * @param  array<int, UploadedFile>  $files
      */
     public function send(Conversation $conversation, User $author, array $data, array $files = []): Message
@@ -51,11 +53,16 @@ class MessageService
                         'size' => $file->getSize(),
                         'width' => $width,
                         'height' => $height,
+                        'duration' => $data['voice']['duration'] ?? null,
+                        'waveform' => array_map(intval(...), $data['voice']['waveform'] ?? []) ?: null,
                     ]);
                 }
 
                 $conversation->update(['last_message_at' => now()]);
-                $conversation->members()->updateExistingPivot($author->id, ['last_read_message_id' => $message->id]);
+                $conversation->members()->updateExistingPivot($author->id, [
+                    'last_read_message_id' => $message->id,
+                    'last_delivered_message_id' => $message->id,
+                ]);
 
                 return $message;
             });
@@ -67,6 +74,7 @@ class MessageService
         }
 
         $this->announce(new MessageCreated($conversation->memberIds(), $this->payload($message)));
+        $this->push->messageSent($message);
 
         return $message;
     }

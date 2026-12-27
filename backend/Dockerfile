@@ -20,7 +20,7 @@ RUN composer dump-autoload --no-dev --optimize \
 
 # Réglages sans secret. Les secrets viennent des variables d'environnement de l'hébergeur.
 ENV PORT=80 \
-    APP_NAME=Palabre \
+    APP_NAME=Nexus \
     APP_ENV=production \
     APP_DEBUG=false \
     APP_LOCALE=fr \
@@ -31,6 +31,10 @@ ENV PORT=80 \
     BROADCAST_CONNECTION=pusher \
     CACHE_STORE=database \
     QUEUE_CONNECTION=sync \
+    MAIL_MAILER=smtp \
+    MAIL_HOST=smtp.gmail.com \
+    MAIL_PORT=465 \
+    MAIL_SCHEME=smtps \
     SESSION_DRIVER=database \
     SESSION_LIFETIME=10080 \
     SESSION_SECURE_COOKIE=true \

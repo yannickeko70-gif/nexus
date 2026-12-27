@@ -41,6 +41,8 @@ class ConversationController extends Controller
             'user_ids.*' => ['integer', 'distinct', 'exists:users,id'],
         ]);
 
+        $this->conversations->ensureCanTalk($user, $data['type'] === Conversation::DIRECT ? [$data['user_id']] : $data['user_ids']);
+
         $conversation = $data['type'] === Conversation::DIRECT
             ? $this->conversations->direct($user, User::findOrFail($data['user_id']))
             : $this->conversations->group($user, $data['name'], $data['user_ids']);
@@ -55,6 +57,56 @@ class ConversationController extends Controller
         $this->conversations->rename($conversation, $request->user(), $data['name']);
 
         return new ConversationResource($this->conversations->findFor($request->user(), $conversation));
+    }
+
+    /** Épingler, ou mettre en sourdine : réglages propres à chaque personne. */
+    public function settings(Request $request, Conversation $conversation): ConversationResource
+    {
+        Gate::authorize('view', $conversation);
+        $data = $request->validate([
+            'pinned' => ['sometimes', 'boolean'],
+            'mute' => ['sometimes', Rule::in(['off', '8h', '1w', 'always'])],
+        ]);
+
+        $changes = [];
+        if (isset($data['pinned'])) {
+            $changes['pinned_at'] = $data['pinned'] ? now() : null;
+        }
+        if (isset($data['mute'])) {
+            $changes['muted_until'] = match ($data['mute']) {
+                'off' => null,
+                '8h' => now()->addHours(8),
+                '1w' => now()->addWeek(),
+                'always' => now()->addYears(50),
+            };
+        }
+        if ($changes) {
+            $conversation->members()->updateExistingPivot($request->user()->id, $changes);
+        }
+
+        return new ConversationResource($this->conversations->findFor($request->user(), $conversation));
+    }
+
+    /** Appelé quand Nexus est ouvert : tout ce qui m'attendait est maintenant « reçu ». */
+    public function delivered(Request $request): Response
+    {
+        $user = $request->user();
+        $data = $request->validate(['conversation_id' => ['nullable', 'integer']]);
+
+        $pending = DB::table('conversation_user')
+            ->join('messages', 'messages.conversation_id', '=', 'conversation_user.conversation_id')
+            ->where('conversation_user.user_id', $user->id)
+            ->when($data['conversation_id'] ?? null, fn ($query, $id) => $query->where('conversation_user.conversation_id', $id))
+            ->whereRaw('messages.id > coalesce(conversation_user.last_delivered_message_id, 0)')
+            ->groupBy('conversation_user.conversation_id')
+            ->selectRaw('conversation_user.conversation_id as id, max(messages.id) as message_id')
+            ->get();
+
+        foreach ($pending as $row) {
+            $this->conversations->markDelivered(Conversation::find($row->id), $user, $row->message_id);
+        }
+
+        return response()->noContent();
     }
 
     public function read(Request $request, Conversation $conversation): Response
@@ -75,6 +127,7 @@ class ConversationController extends Controller
             ->update(['last_read_message_id' => $data['message_id'], 'updated_at' => now()]);
 
         if ($changed) {
+            $this->conversations->raiseDelivered($conversation, $user, $data['message_id']);
             broadcast(new ConversationRead($conversation->memberIds(), [
                 'conversation_id' => $conversation->id,
                 'user_id' => $user->id,

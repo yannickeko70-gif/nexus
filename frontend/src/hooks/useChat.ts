@@ -12,8 +12,7 @@ export const useConversations = () =>
 export const useMessages = (conversationId: number) =>
   useInfiniteQuery({
     queryKey: keys.messages(conversationId),
-    queryFn: ({ pageParam }) =>
-      api.get<MessagePage>(`/conversations/${conversationId}/messages${pageParam ? `?before=${pageParam}` : ''}`),
+    queryFn: ({ pageParam }) => api.get<MessagePage>(`/conversations/${conversationId}/messages${pageParam ? `?before=${pageParam}` : ''}`),
     initialPageParam: null as number | null,
     getNextPageParam: (page) => page.next_before,
   })

@@ -52,7 +52,7 @@ class MessageController extends Controller
 
     public function store(Request $request, Conversation $conversation): JsonResponse
     {
-        Gate::authorize('view', $conversation);
+        Gate::authorize('write', $conversation);
 
         // Les formulaires envoient « \r\n » pour chaque retour à la ligne : on garde « \n », compté une seule fois.
         if (is_string($body = $request->input('body'))) {
@@ -72,6 +72,15 @@ class MessageController extends Controller
                     $fail('Les fichiers dépassent 4 Mo au total.');
                 }
             }],
+            'voice' => ['nullable', 'array:duration,waveform', function (string $attribute, mixed $voice, Closure $fail) use ($request) {
+                $files = $request->file('files', []);
+                if (count($files) !== 1 || ! preg_match('~^(audio/|video/(webm|mp4))~', (string) $files[0]->getMimeType())) {
+                    $fail('Ce message vocal est invalide.');
+                }
+            }],
+            'voice.duration' => ['required_with:voice', 'integer', 'min:1', 'max:'.Attachment::MAX_VOICE_SECONDS],
+            'voice.waveform' => ['array', 'max:64'],
+            'voice.waveform.*' => ['integer', 'min:0', 'max:100'],
             'files.*' => ['file', 'max:'.Attachment::MAX_KILOBYTES, 'mimes:'.implode(',', Attachment::EXTENSIONS)],
         ]);
 

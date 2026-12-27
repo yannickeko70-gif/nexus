@@ -1,6 +1,7 @@
-import { ArrowLeft, Info } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { faArrowLeft, faBellSlash, faCircleInfo, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
+import { Icon } from '../../components/Icon'
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { Avatar, Confirm, GroupAvatar, IconButton, Logo } from '../../components/ui'
 import { useMe } from '../../hooks/useAuth'
 import { useConversations } from '../../hooks/useChat'
@@ -14,6 +15,8 @@ import { notifyError } from '../../stores/ui'
 import { Composer, type ComposerHandle, type ComposerMode } from './Composer'
 import { DetailsPanel } from './DetailsPanel'
 import { MessageList } from './MessageList'
+import { SearchPanel } from './SearchPanel'
+import { WriteBlocked } from './WriteBlocked'
 
 export function EmptyChat() {
   return (
@@ -36,7 +39,7 @@ export function ChatPage() {
       <div className="grid h-full place-content-center justify-items-center gap-3 p-8 text-center">
         <h2 className="text-2xl">Conversation introuvable</h2>
         <p className="text-muted">Elle n'existe plus, ou tu n'en fais plus partie.</p>
-        <Link to="/" className="font-semibold text-leaf underline underline-offset-4">
+        <Link to="/" className="font-semibold text-accent underline underline-offset-4">
           Revenir aux conversations
         </Link>
       </div>
@@ -51,7 +54,12 @@ function Chat({ conversation }: { conversation: Conversation }) {
   const composer = useRef<ComposerHandle>(null)
   const [mode, setMode] = useState<ComposerMode>(null)
   const [toDelete, setToDelete] = useState<Message | null>(null)
-  const [showDetails, setShowDetails] = useState(false)
+  const [panel, setPanel] = useState<'details' | 'search' | null>(null)
+  const togglePanel = (name: 'details' | 'search') => setPanel((current) => (current === name ? null : name))
+  const [params] = useSearchParams()
+  const { key } = useLocation()
+  const messageId = Number(params.get('message'))
+  const jump = useMemo(() => (messageId ? { id: messageId, key } : null), [messageId, key])
   const [dragging, setDragging] = useState(false)
   const signalTyping = useTyping(conversation.id, me.id)
   const isAdmin = conversation.members.some((member) => member.id === me.id && member.role === 'admin')
@@ -96,25 +104,31 @@ function Chat({ conversation }: { conversation: Conversation }) {
           composer.current?.addFiles([...event.dataTransfer.files])
         }}
       >
-        <Header conversation={conversation} meId={me.id} detailsOpen={showDetails} onToggleDetails={() => setShowDetails((open) => !open)} />
+        <Header conversation={conversation} meId={me.id} panel={panel} onToggle={togglePanel} />
         <MessageList
           conversation={conversation}
-          meId={me.id}
+          me={me}
+          jump={jump}
           isAdmin={isAdmin}
           onReply={(message) => setMode({ type: 'reply', message })}
           onEdit={(message) => setMode({ type: 'edit', message })}
           onDelete={setToDelete}
           onReact={react}
         />
-        <Composer ref={composer} conversationId={conversation.id} meId={me.id} mode={mode} onModeChange={setMode} onTyping={signalTyping} />
+        {conversation.write_block ? (
+          <WriteBlocked conversation={conversation} meId={me.id} />
+        ) : (
+          <Composer ref={composer} conversationId={conversation.id} me={me} mode={mode} onModeChange={setMode} onTyping={signalTyping} />
+        )}
         {dragging && (
-          <div className="pointer-events-none absolute inset-3 z-20 grid place-items-center rounded-2xl border-2 border-dashed border-leaf bg-surface/95">
+          <div className="pointer-events-none absolute inset-3 z-20 grid place-items-center rounded-2xl border-2 border-dashed border-accent bg-surface/95">
             <p className="font-display text-2xl font-semibold">Dépose tes fichiers ici</p>
           </div>
         )}
       </section>
 
-      {showDetails && <DetailsPanel conversation={conversation} isAdmin={isAdmin} onClose={() => setShowDetails(false)} />}
+      {panel === 'details' && <DetailsPanel conversation={conversation} isAdmin={isAdmin} onClose={() => setPanel(null)} />}
+      {panel === 'search' && <SearchPanel conversation={conversation} meId={me.id} onClose={() => setPanel(null)} />}
 
       {toDelete && (
         <Confirm
@@ -129,9 +143,9 @@ function Chat({ conversation }: { conversation: Conversation }) {
   )
 }
 
-type HeaderProps = { conversation: Conversation; meId: number; detailsOpen: boolean; onToggleDetails: () => void }
+type HeaderProps = { conversation: Conversation; meId: number; panel: 'details' | 'search' | null; onToggle: (panel: 'details' | 'search') => void }
 
-function Header({ conversation, meId, detailsOpen, onToggleDetails }: HeaderProps) {
+function Header({ conversation, meId, panel, onToggle }: HeaderProps) {
   const other = otherMember(conversation, meId)
   const online = usePresence((state) => state.online)
   const lastSeen = usePresence((state) => (other ? state.lastSeen[other.id] : undefined))
@@ -145,26 +159,45 @@ function Header({ conversation, meId, detailsOpen, onToggleDetails }: HeaderProp
   }, [])
 
   let status: string
-  if (other) status = online.has(other.id) ? 'En ligne' : formatLastSeen(lastSeen ?? other.last_seen_at)
+  if (other?.is_demo) status = 'Contact de démonstration'
+  else if (other) status = online.has(other.id) ? 'En ligne' : formatLastSeen(lastSeen ?? other.last_seen_at)
   else status = `${conversation.members.length} membre${conversation.members.length > 1 ? 's' : ''}, ${onlineCount} en ligne`
 
   return (
-    <header className="flex items-center gap-3 border-b border-line bg-surface px-3 py-2.5 md:px-5">
+    <header className="flex items-center gap-3 border-b border-line bg-surface px-3 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 md:px-5">
       <Link to="/" aria-label="Revenir aux conversations" className="grid size-10 place-items-center rounded-lg hover:bg-sunken md:hidden">
-        <ArrowLeft size={21} />
+        <Icon icon={faArrowLeft} size={21} />
       </Link>
-      {other ? <Avatar user={other} size={42} /> : <GroupAvatar members={conversation.members.filter((member) => member.id !== meId)} size={42} />}
-      <div className="min-w-0 flex-1">
-        <h2 className="truncate text-lg leading-tight">{conversationTitle(conversation, meId)}</h2>
-        <p className={`truncate text-sm ${other && online.has(other.id) ? 'font-medium text-leaf' : 'text-muted'}`}>{status}</p>
-      </div>
-      <IconButton
-        label={detailsOpen ? 'Fermer les informations' : 'Informations'}
-        aria-expanded={detailsOpen}
-        onClick={onToggleDetails}
-        className="text-muted hover:bg-sunken"
+      <button
+        type="button"
+        onClick={() => onToggle('details')}
+        aria-label="Voir les informations"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left"
       >
-        <Info size={21} />
+        {other ? <Avatar user={other} size={42} /> : <GroupAvatar members={conversation.members.filter((member) => member.id !== meId)} size={42} />}
+        <span className="min-w-0">
+          <span className="flex items-center gap-2 text-lg leading-tight font-bold tracking-tight">
+            <span className="truncate">{conversationTitle(conversation, meId)}</span>
+            {conversation.muted && <Icon icon={faBellSlash} size={13} label="En sourdine" className="text-muted" />}
+          </span>
+          <span className={`block truncate text-sm ${status === 'En ligne' ? 'font-medium text-accent' : 'text-muted'}`}>{status}</span>
+        </span>
+      </button>
+      <IconButton
+        label="Rechercher dans la conversation"
+        aria-expanded={panel === 'search'}
+        onClick={() => onToggle('search')}
+        className={panel === 'search' ? 'bg-accent/12 text-accent' : 'text-muted hover:bg-sunken'}
+      >
+        <Icon icon={faMagnifyingGlass} size={18} />
+      </IconButton>
+      <IconButton
+        label="Informations"
+        aria-expanded={panel === 'details'}
+        onClick={() => onToggle('details')}
+        className={panel === 'details' ? 'bg-accent/12 text-accent' : 'text-muted hover:bg-sunken'}
+      >
+        <Icon icon={faCircleInfo} size={19} />
       </IconButton>
     </header>
   )

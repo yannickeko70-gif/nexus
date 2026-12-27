@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Events\ConversationChanged;
+use App\Events\ConversationDelivered;
 use App\Events\ConversationRemoved;
 use App\Models\Conversation;
 use App\Models\Message;
@@ -35,6 +36,7 @@ class ConversationService
                 ->orWhere('conversations.created_by', $user->id)
                 ->orWhereHas('messages'))
             ->with(['members', ...array_map(fn ($relation) => "lastMessage.$relation", Message::DISPLAY)])
+            ->orderByRaw('case when conversation_user.pinned_at is null then 1 else 0 end')
             ->orderByDesc('conversations.last_message_at')
             ->orderByDesc('conversations.id');
     }
@@ -172,6 +174,49 @@ class ConversationService
             ? "{$actor->name} a quitté le groupe"
             : "{$actor->name} a retiré {$member->name}");
         $this->changed($conversation);
+    }
+
+    /** @param  array<int, int>  $userIds */
+    public function ensureCanTalk(User $author, array $userIds): void
+    {
+        $others = User::whereKey($userIds)->whereKeyNot($author->id)->get();
+
+        if ($others->contains(fn (User $other) => ! $author->canTalkTo($other))) {
+            throw ValidationException::withMessages(['user_ids' => "Tu ne peux pas écrire à l'une de ces personnes."]);
+        }
+    }
+
+    public function markDelivered(Conversation $conversation, User $user, int $messageId): void
+    {
+        if ($this->raiseDelivered($conversation, $user, $messageId)) {
+            broadcast(new ConversationDelivered($conversation->memberIds(), [
+                'conversation_id' => $conversation->id,
+                'user_id' => $user->id,
+                'message_id' => $messageId,
+            ]))->toOthers();
+        }
+    }
+
+    /** N'avance que vers l'avant : une requête en retard ne fait pas reculer le statut. */
+    public function raiseDelivered(Conversation $conversation, User $user, int $messageId): bool
+    {
+        return DB::table('conversation_user')
+            ->where('conversation_id', $conversation->id)
+            ->where('user_id', $user->id)
+            ->whereRaw('coalesce(last_delivered_message_id, 0) < ?', [$messageId])
+            ->update(['last_delivered_message_id' => $messageId]) > 0;
+    }
+
+    /** Un blocage change ce que les deux personnes peuvent faire dans leur conversation. */
+    public function refreshDirect(User $first, User $second): void
+    {
+        $ids = [$first->id, $second->id];
+        sort($ids);
+        $conversation = Conversation::firstWhere('direct_key', implode(':', $ids));
+
+        if ($conversation) {
+            $this->changed($conversation);
+        }
     }
 
     private function changed(Conversation $conversation): void

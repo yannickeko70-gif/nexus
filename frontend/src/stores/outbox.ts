@@ -1,13 +1,15 @@
 import { create } from 'zustand'
 import { api, ApiError } from '../lib/api'
 import { addMessage } from '../lib/cache'
-import type { Message, ReplyPreview } from '../lib/types'
+import { demoReply } from '../lib/demo'
+import type { Account, Message, ReplyPreview, Voice } from '../lib/types'
 
 export type OutgoingMessage = {
   client_id: string
   conversation_id: number
   body: string
   files: File[]
+  voice: Voice | null
   reply_to: ReplyPreview | null
   created_at: string
   error: string | null
@@ -23,20 +25,24 @@ const patch = (clientId: string, error: string | null) =>
     items: state.items.map((item) => (item.client_id === clientId ? { ...item, error } : item)),
   }))
 
-export const discard = (clientId: string) =>
-  useOutbox.setState((state) => ({ items: state.items.filter((item) => item.client_id !== clientId) }))
+export const discard = (clientId: string) => useOutbox.setState((state) => ({ items: state.items.filter((item) => item.client_id !== clientId) }))
 
-async function deliver(item: OutgoingMessage, meId: number) {
+async function deliver(item: OutgoingMessage, me: Account) {
   const form = new FormData()
   if (item.body) form.append('body', item.body)
   form.append('client_id', item.client_id)
   if (item.reply_to) form.append('reply_to_id', String(item.reply_to.id))
+  if (item.voice) {
+    form.append('voice[duration]', String(item.voice.duration))
+    item.voice.waveform.forEach((level) => form.append('voice[waveform][]', String(level)))
+  }
   item.files.forEach((file) => form.append('files[]', file))
 
   try {
     const message = await api.post<Message>(`/conversations/${item.conversation_id}/messages`, form)
-    addMessage(message, meId)
+    addMessage(message, me.id)
     discard(item.client_id)
+    if (me.is_guest) void demoReply(item.conversation_id, me.id)
   } catch (error) {
     patch(item.client_id, error instanceof ApiError ? error.message : "L'envoi a échoué.")
   }
@@ -44,11 +50,11 @@ async function deliver(item: OutgoingMessage, meId: number) {
 
 // Envoi l'un après l'autre : les messages arrivent toujours dans l'ordre où ils ont été écrits.
 let queue: Promise<void> = Promise.resolve()
-const enqueue = (item: OutgoingMessage, meId: number) => {
-  queue = queue.then(() => deliver(item, meId))
+const enqueue = (item: OutgoingMessage, me: Account) => {
+  queue = queue.then(() => deliver(item, me))
 }
 
-export function send(draft: Pick<OutgoingMessage, 'conversation_id' | 'body' | 'files' | 'reply_to'>, meId: number) {
+export function send(draft: Pick<OutgoingMessage, 'conversation_id' | 'body' | 'files' | 'voice' | 'reply_to'>, me: Account) {
   const item: OutgoingMessage = {
     ...draft,
     client_id: newId(),
@@ -56,12 +62,12 @@ export function send(draft: Pick<OutgoingMessage, 'conversation_id' | 'body' | '
     error: null,
   }
   useOutbox.setState((state) => ({ items: [...state.items, item] }))
-  enqueue(item, meId)
+  enqueue(item, me)
 }
 
-export function retry(item: OutgoingMessage, meId: number) {
+export function retry(item: OutgoingMessage, me: Account) {
   patch(item.client_id, null)
-  enqueue(item, meId)
+  enqueue(item, me)
 }
 
 /** crypto.randomUUID n'existe pas en HTTP hors localhost (test sur téléphone via le réseau local). */

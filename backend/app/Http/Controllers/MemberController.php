@@ -22,6 +22,7 @@ class MemberController extends Controller
             'user_ids' => ['required', 'array', 'min:1', 'max:'.Conversation::MAX_MEMBERS],
             'user_ids.*' => ['integer', 'distinct', 'exists:users,id'],
         ]);
+        $this->conversations->ensureCanTalk($request->user(), $data['user_ids']);
         $this->conversations->addMembers($conversation, $request->user(), $data['user_ids']);
 
         return new ConversationResource($this->conversations->findFor($request->user(), $conversation));

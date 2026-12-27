@@ -1,4 +1,5 @@
-import { Download, X } from 'lucide-react'
+import { faDownload, faXmark } from '@fortawesome/free-solid-svg-icons'
+import { Icon } from '../../components/Icon'
 import { useEffect, useRef } from 'react'
 import { IconButton } from '../../components/ui'
 
@@ -33,10 +34,10 @@ export function Lightbox({ image, onClose }: { image: LightboxImage; onClose: ()
             title="Télécharger"
             className="grid size-10 place-items-center rounded-lg hover:bg-white/15"
           >
-            <Download size={20} />
+            <Icon icon={faDownload} size={20} />
           </a>
           <IconButton label="Fermer" onClick={onClose} className="hover:bg-white/15">
-            <X size={22} />
+            <Icon icon={faXmark} size={22} />
           </IconButton>
         </header>
         <div className="grid min-h-0 flex-1 place-items-center p-4" onClick={(event) => event.target === event.currentTarget && onClose()}>

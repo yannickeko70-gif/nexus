@@ -1,12 +1,24 @@
 import { useMutation } from '@tanstack/react-query'
-import { LogOut, Shield, ShieldOff, UserMinus, UserPlus, X } from 'lucide-react'
+import {
+  faBan,
+  faBell,
+  faBellSlash,
+  faThumbtack,
+  faRightFromBracket,
+  faUserLarge,
+  faUserMinus,
+  faUserPlus,
+  faUserShield,
+  faXmark,
+} from '@fortawesome/free-solid-svg-icons'
+import { Icon } from '../../components/Icon'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Avatar, Button, Confirm, Dialog, Field, GroupAvatar, IconButton } from '../../components/ui'
+import { Avatar, Button, Confirm, Dialog, Field, GroupAvatar, IconButton, Switch } from '../../components/ui'
 import { useMe } from '../../hooks/useAuth'
 import { api } from '../../lib/api'
-import { dropConversation, putConversation } from '../../lib/cache'
-import { conversationTitle, otherMember } from '../../lib/format'
+import { dropConversation, putConversation, refreshConversation } from '../../lib/cache'
+import { conversationTitle, firstName, otherMember } from '../../lib/format'
 import type { Conversation, Member, User } from '../../lib/types'
 import { usePresence } from '../../stores/presence'
 import { notify, notifyError } from '../../stores/ui'
@@ -45,6 +57,18 @@ export function DetailsPanel({ conversation, isAdmin, onClose }: { conversation:
     onError: notifyError,
   })
 
+  const settings = useMutation({
+    mutationFn: (values: { pinned?: boolean; mute?: string }) => api.patch<Conversation>(`${url}/settings`, values),
+    onSuccess: putConversation,
+    onError: notifyError,
+  })
+  const [blocking, setBlocking] = useState(false)
+  const block = useMutation({
+    mutationFn: () => api.post(`/users/${other!.id}/block`),
+    onSuccess: () => refreshConversation(conversation.id),
+    onError: notifyError,
+  })
+
   const submitName = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const name = String(new FormData(event.currentTarget).get('name')).trim()
@@ -54,23 +78,65 @@ export function DetailsPanel({ conversation, isAdmin, onClose }: { conversation:
   const leaving = toRemove?.id === me.id
 
   return (
-    <aside aria-label="Informations" className="fixed inset-0 z-30 flex flex-col overflow-y-auto border-l border-line bg-surface lg:static lg:w-80 lg:shrink-0">
+    <aside
+      aria-label="Informations"
+      className="fixed inset-0 z-30 flex flex-col overflow-y-auto border-l border-line bg-surface lg:static lg:w-80 lg:shrink-0"
+    >
       <header className="flex items-center justify-between px-5 py-3">
         <h2 className="text-lg">Informations</h2>
         <IconButton label="Fermer" onClick={onClose} className="text-muted hover:bg-sunken">
-          <X size={20} />
+          <Icon icon={faXmark} size={20} />
         </IconButton>
       </header>
 
       <div className="space-y-6 px-5 pb-6">
         <div className="flex flex-col items-center gap-3 text-center">
-          {other ? <Avatar user={other} size={96} /> : <GroupAvatar members={conversation.members.filter((member) => member.id !== me.id)} size={96} />}
+          {other ? (
+            <Avatar user={other} size={96} />
+          ) : (
+            <GroupAvatar members={conversation.members.filter((member) => member.id !== me.id)} size={96} />
+          )}
           <div>
             <p className="font-display text-xl font-semibold">{conversationTitle(conversation, me.id)}</p>
             {other && <p className="text-muted">@{other.username}</p>}
           </div>
           {other?.bio && <p>{other.bio}</p>}
         </div>
+
+        <section className="divide-y divide-line rounded-2xl border border-line">
+          <div className="flex items-center gap-3 px-3.5 py-3">
+            <Icon icon={faThumbtack} size={16} className="text-muted" />
+            <span className="flex-1 font-medium">Épingler en haut</span>
+            <Switch
+              label="Épingler la conversation"
+              checked={conversation.pinned}
+              disabled={settings.isPending}
+              onChange={(pinned) => settings.mutate({ pinned })}
+            />
+          </div>
+          <label className="flex items-center gap-3 px-3.5 py-3">
+            <Icon icon={conversation.muted ? faBellSlash : faBell} size={16} className="text-muted" />
+            <span className="min-w-0 flex-1 truncate font-medium">Alertes</span>
+            <select
+              value={conversation.muted ? 'muted' : 'off'}
+              disabled={settings.isPending}
+              onChange={(event) => settings.mutate({ mute: event.target.value })}
+              className="w-32 shrink-0 rounded-lg border border-line bg-surface px-2 py-1.5 text-sm"
+            >
+              <option value="off">Activées</option>
+              {conversation.muted && <option value="muted">En sourdine</option>}
+              <option value="8h">Couper 8 heures</option>
+              <option value="1w">Couper 1 semaine</option>
+              <option value="always">Couper toujours</option>
+            </select>
+          </label>
+        </section>
+
+        {other && !other.is_demo && conversation.write_block !== 'blocked_by_me' && (
+          <Button variant="danger" className="w-full" busy={block.isPending} onClick={() => setBlocking(true)}>
+            <Icon icon={faBan} size={16} /> Bloquer {firstName(other)}
+          </Button>
+        )}
 
         {canManage && (
           <form onSubmit={submitName} className="space-y-3">
@@ -86,7 +152,7 @@ export function DetailsPanel({ conversation, isAdmin, onClose }: { conversation:
             <h3 className="mb-2 font-semibold">{conversation.members.length} membres</h3>
             {canManage && (
               <Button variant="quiet" className="mb-3 w-full" onClick={() => setAdding(true)}>
-                <UserPlus size={18} aria-hidden="true" /> Ajouter des membres
+                <Icon icon={faUserPlus} size={18} aria-hidden="true" /> Ajouter des membres
               </Button>
             )}
             <ul className="space-y-1">
@@ -96,7 +162,8 @@ export function DetailsPanel({ conversation, isAdmin, onClose }: { conversation:
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{member.id === me.id ? `${member.name} (toi)` : member.name}</span>
                     <span className="block text-sm text-muted">
-                      {[member.role === 'admin' && 'Administrateur', online.has(member.id) && 'En ligne'].filter(Boolean).join(', ') || `@${member.username}`}
+                      {[member.role === 'admin' && 'Administrateur', online.has(member.id) && 'En ligne'].filter(Boolean).join(', ') ||
+                        `@${member.username}`}
                     </span>
                   </span>
                   {canManage && member.id !== me.id && (
@@ -107,24 +174,41 @@ export function DetailsPanel({ conversation, isAdmin, onClose }: { conversation:
                         onClick={() => setRole.mutate(member)}
                         className="text-muted hover:bg-sunken"
                       >
-                        {member.role === 'admin' ? <ShieldOff size={18} /> : <Shield size={18} />}
+                        {member.role === 'admin' ? <Icon icon={faUserLarge} size={18} /> : <Icon icon={faUserShield} size={18} />}
                       </IconButton>
-                      <IconButton label={`Retirer ${member.name} du groupe`} onClick={() => setToRemove(member)} className="text-danger hover:bg-danger/10">
-                        <UserMinus size={18} />
+                      <IconButton
+                        label={`Retirer ${member.name} du groupe`}
+                        onClick={() => setToRemove(member)}
+                        className="text-danger hover:bg-danger/10"
+                      >
+                        <Icon icon={faUserMinus} size={18} />
                       </IconButton>
                     </span>
                   )}
                 </li>
               ))}
             </ul>
-            <Button variant="danger" className="mt-6 w-full" onClick={() => setToRemove(conversation.members.find((member) => member.id === me.id) ?? null)}>
-              <LogOut size={18} aria-hidden="true" /> Quitter le groupe
+            <Button
+              variant="danger"
+              className="mt-6 w-full"
+              onClick={() => setToRemove(conversation.members.find((member) => member.id === me.id) ?? null)}
+            >
+              <Icon icon={faRightFromBracket} size={18} aria-hidden="true" /> Quitter le groupe
             </Button>
           </section>
         )}
       </div>
 
       {adding && <AddMembersDialog conversation={conversation} onClose={() => setAdding(false)} />}
+      {blocking && other && (
+        <Confirm
+          title={`Bloquer ${other.name} ?`}
+          text="Vous ne pourrez plus vous écrire, et cette personne ne te trouvera plus dans la recherche. Elle ne sera pas prévenue. Tu peux la débloquer à tout moment."
+          action="Bloquer"
+          onConfirm={() => block.mutate()}
+          onClose={() => setBlocking(false)}
+        />
+      )}
       {toRemove && (
         <Confirm
           title={leaving ? 'Quitter le groupe ?' : `Retirer ${toRemove.name} ?`}
@@ -158,7 +242,9 @@ function AddMembersDialog({ conversation, onClose }: { conversation: Conversatio
       <PeoplePicker
         selected={selected}
         excluded={conversation.members.map((member) => member.id)}
-        onToggle={(user) => setSelected((list) => (list.some((item) => item.id === user.id) ? list.filter((item) => item.id !== user.id) : [...list, user]))}
+        onToggle={(user) =>
+          setSelected((list) => (list.some((item) => item.id === user.id) ? list.filter((item) => item.id !== user.id) : [...list, user]))
+        }
       />
       <Button className="mt-4 w-full" busy={add.isPending} disabled={selected.length === 0} onClick={() => add.mutate()}>
         Ajouter au groupe

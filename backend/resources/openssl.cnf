@@ -1,0 +1,5 @@
+# Sous Windows, PHP exige un fichier de configuration pour créer une clé. Celui-ci suffit.
+[req]
+default_bits = 2048
+distinguished_name = dn
+[dn]

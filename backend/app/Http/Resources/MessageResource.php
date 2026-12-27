@@ -25,6 +25,7 @@ class MessageResource extends JsonResource
                 'body' => $this->replyTo->body === null ? null : mb_substr($this->replyTo->body, 0, 160),
                 'user_name' => $this->replyTo->user->name,
                 'has_attachments' => $this->replyTo->attachments->isNotEmpty(),
+                'is_voice' => $this->replyTo->attachments->contains(fn (Attachment $file) => $file->isVoice()),
                 'deleted' => $this->replyTo->isDeleted(),
             ] : null,
             'attachments' => $this->attachments->map(fn (Attachment $file) => [
@@ -35,6 +36,7 @@ class MessageResource extends JsonResource
                 'width' => $file->width,
                 'height' => $file->height,
                 'is_image' => $file->isImage(),
+                'voice' => $file->isVoice() ? ['duration' => $file->duration, 'waveform' => $file->waveform ?? []] : null,
                 'url' => "/api/attachments/{$file->id}",
             ])->all(),
             'reactions' => $this->reactions->groupBy('emoji')->map(fn ($group, $emoji) => [

@@ -17,6 +17,9 @@ class Conversation extends Model
 
     public const MAX_MEMBERS = 100;
 
+    /** Réglages et progression de chaque membre. */
+    public const PIVOT = ['role', 'last_read_message_id', 'last_delivered_message_id', 'pinned_at', 'muted_until'];
+
     protected function casts(): array
     {
         return ['last_message_at' => 'datetime'];
@@ -25,7 +28,7 @@ class Conversation extends Model
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class)
-            ->withPivot(['role', 'last_read_message_id'])
+            ->withPivot(self::PIVOT)
             ->withTimestamps()
             ->orderBy('conversation_user.id');
     }
@@ -43,6 +46,12 @@ class Conversation extends Model
     public function isGroup(): bool
     {
         return $this->type === self::GROUP;
+    }
+
+    /** L'autre personne d'une conversation privée. */
+    public function otherMember(User $user): ?User
+    {
+        return $this->isGroup() ? null : $this->loadMissing('members')->members->firstWhere('id', '!=', $user->id);
     }
 
     public function hasMember(User $user): bool

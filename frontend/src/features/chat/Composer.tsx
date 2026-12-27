@@ -1,12 +1,14 @@
-import { FileText, Paperclip, SendHorizontal, Smile, X } from 'lucide-react'
+import { faCheck, faFaceSmile, faFileLines, faMicrophone, faPaperPlane, faPaperclip, faTrashCan, faXmark } from '@fortawesome/free-solid-svg-icons'
+import { Icon } from '../../components/Icon'
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type Ref } from 'react'
 import { IconButton } from '../../components/ui'
+import { useRecorder } from '../../hooks/useRecorder'
 import { api } from '../../lib/api'
 import { updateMessage } from '../../lib/cache'
 import { EMOJIS, FILE_EXTENSIONS, MAX_FILES, MAX_TOTAL_SIZE, MAX_MESSAGE_LENGTH } from '../../lib/constants'
 import { shrinkImage } from '../../lib/images'
-import { formatSize, messagePreview } from '../../lib/format'
-import type { Message } from '../../lib/types'
+import { formatDuration, formatSize, messagePreview } from '../../lib/format'
+import type { Account, Message, ReplyPreview } from '../../lib/types'
 import { send } from '../../stores/outbox'
 import { notify, notifyError } from '../../stores/ui'
 
@@ -16,17 +18,30 @@ export type ComposerHandle = { addFiles: (files: File[]) => void }
 type Props = {
   ref: Ref<ComposerHandle>
   conversationId: number
-  meId: number
+  me: Account
   mode: ComposerMode
   onModeChange: (mode: ComposerMode) => void
   onTyping: () => void
 }
 
+const replyPreview = (mode: ComposerMode): ReplyPreview | null => {
+  if (mode?.type !== 'reply') return null
+  const { id, body, user, attachments } = mode.message
+  return {
+    id,
+    body,
+    user_name: user.name,
+    has_attachments: attachments.length > 0,
+    is_voice: attachments.some((file) => file.voice),
+    deleted: false,
+  }
+}
+
 /** Brouillons gardés quand on passe d'une conversation à l'autre. */
 const drafts = new Map<string, string>()
 
-export function Composer({ ref, conversationId, meId, mode, onModeChange, onTyping }: Props) {
-  const draftKey = `${meId}:${conversationId}`
+export function Composer({ ref, conversationId, me, mode, onModeChange, onTyping }: Props) {
+  const draftKey = `${me.id}:${conversationId}`
   const [text, setText] = useState(() => drafts.get(draftKey) ?? '')
   const [files, setFiles] = useState<File[]>([])
   const filesRef = useRef<File[]>([])
@@ -82,7 +97,7 @@ export function Composer({ ref, conversationId, meId, mode, onModeChange, onTypi
   }
 
   const addFiles = async (added: File[]) => {
-    if (editing) return notify('Termine la modification avant d\'ajouter un fichier.')
+    if (editing) return notify("Termine la modification avant d'ajouter un fichier.")
     const accepted = added.filter((file) => {
       const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
       if (!FILE_EXTENSIONS.includes(extension)) notify(`« ${file.name} » : ce type de fichier n'est pas accepté.`)
@@ -127,22 +142,31 @@ export function Composer({ ref, conversationId, meId, mode, onModeChange, onTypi
       return
     }
 
-    const reply = mode?.message
     send(
       {
         conversation_id: conversationId,
         body,
         files,
-        reply_to: reply
-          ? { id: reply.id, body: reply.body, user_name: reply.user.name, has_attachments: reply.attachments.length > 0, deleted: false }
-          : null,
+        voice: null,
+        reply_to: replyPreview(mode),
       },
-      meId,
+      me,
     )
     drafts.delete(draftKey)
     setText('')
     changeFiles([])
     setShowEmojis(false)
+    onModeChange(null)
+  }
+
+  const recorder = useRecorder()
+
+  const startVoice = () => recorder.start().catch(notifyError)
+
+  const sendVoice = async () => {
+    const recording = await recorder.stop()
+    if (!recording) return notify('Ce message vocal est trop court.')
+    send({ conversation_id: conversationId, body: '', files: [recording.file], voice: recording.voice, reply_to: replyPreview(mode) }, me)
     onModeChange(null)
   }
 
@@ -185,7 +209,7 @@ export function Composer({ ref, conversationId, meId, mode, onModeChange, onTypi
               <span className="text-muted">{messagePreview(mode.message)}</span>
             </p>
             <IconButton label="Annuler" onClick={() => onModeChange(null)} className="text-muted hover:text-ink">
-              <X size={18} />
+              <Icon icon={faXmark} size={18} />
             </IconButton>
           </div>
         )}
@@ -199,81 +223,135 @@ export function Composer({ ref, conversationId, meId, mode, onModeChange, onTypi
         {files.length > 0 && !editing && (
           <ul className="mb-2 flex flex-wrap gap-2">
             {files.map((file, index) => (
-              <FilePreview key={`${file.name}-${file.lastModified}-${index}`} file={file} onRemove={() => changeFiles(files.filter((item) => item !== file))} />
+              <FilePreview
+                key={`${file.name}-${file.lastModified}-${index}`}
+                file={file}
+                onRemove={() => changeFiles(files.filter((item) => item !== file))}
+              />
             ))}
           </ul>
         )}
 
-        <div className="flex items-end gap-1">
-          <IconButton label="Ajouter des fichiers" disabled={!!editing} onClick={() => fileInput.current?.click()} className="text-muted hover:bg-sunken">
-            <Paperclip size={21} />
-          </IconButton>
-          <input
-            ref={fileInput}
-            type="file"
-            multiple
-            hidden
-            accept={FILE_EXTENSIONS.map((extension) => `.${extension}`).join(',')}
-            onChange={(event) => {
-              void addFiles([...(event.target.files ?? [])])
-              event.target.value = ''
-            }}
-          />
-
-          <div ref={emojiArea} className="relative">
+        {recorder.isRecording ? (
+          <VoiceBar seconds={recorder.seconds} levels={recorder.levels} onCancel={recorder.cancel} onSend={sendVoice} />
+        ) : (
+          <div className="flex items-end gap-1">
             <IconButton
-              label="Insérer un emoji"
-              aria-expanded={showEmojis}
-              onClick={() => setShowEmojis((open) => !open)}
+              label="Ajouter des fichiers"
+              disabled={!!editing}
+              onClick={() => fileInput.current?.click()}
               className="text-muted hover:bg-sunken"
             >
-              <Smile size={21} />
+              <Icon icon={faPaperclip} size={21} />
             </IconButton>
-            {showEmojis && (
-              <div className="absolute bottom-12 -left-10 z-20 grid w-72 grid-cols-8 gap-0.5 rounded-xl border border-line bg-surface p-2 shadow-lg">
-                {EMOJIS.map((emoji) => (
-                  <button
-                    key={emoji}
-                    type="button"
-                    aria-label={emoji}
-                    onClick={() => insertEmoji(emoji)}
-                    className="grid aspect-square place-items-center rounded-md text-xl hover:bg-sunken"
-                  >
-                    {emoji}
-                  </button>
-                ))}
-              </div>
+            <input
+              ref={fileInput}
+              type="file"
+              multiple
+              hidden
+              accept={FILE_EXTENSIONS.map((extension) => `.${extension}`).join(',')}
+              onChange={(event) => {
+                void addFiles([...(event.target.files ?? [])])
+                event.target.value = ''
+              }}
+            />
+
+            <div ref={emojiArea} className="relative">
+              <IconButton
+                label="Insérer un emoji"
+                aria-expanded={showEmojis}
+                onClick={() => setShowEmojis((open) => !open)}
+                className="text-muted hover:bg-sunken"
+              >
+                <Icon icon={faFaceSmile} size={21} />
+              </IconButton>
+              {showEmojis && (
+                <div className="absolute bottom-12 -left-10 z-20 grid w-72 grid-cols-8 gap-0.5 rounded-xl border border-line bg-surface p-2 shadow-lg">
+                  {EMOJIS.map((emoji) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      aria-label={emoji}
+                      onClick={() => insertEmoji(emoji)}
+                      className="grid aspect-square place-items-center rounded-md text-xl hover:bg-sunken"
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <textarea
+              ref={input}
+              rows={1}
+              value={text}
+              maxLength={MAX_MESSAGE_LENGTH}
+              onChange={(event) => change(event.target.value)}
+              onKeyDown={onKeyDown}
+              onPaste={(event) => {
+                if (event.clipboardData.files.length === 0) return
+                event.preventDefault()
+                void addFiles([...event.clipboardData.files])
+              }}
+              aria-label="Message"
+              placeholder="Écris un message"
+              className="mx-1 max-h-40 min-w-0 flex-1 resize-none rounded-xl bg-sunken px-3.5 py-2 text-base leading-6 outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-accent"
+            />
+
+            {hasContent || editing ? (
+              <button
+                type="submit"
+                disabled={!canSend || saving}
+                aria-label={editing ? 'Enregistrer la modification' : 'Envoyer'}
+                className="tile grid size-10 shrink-0 place-items-center bg-brand text-white hover:bg-brand-deep disabled:bg-sunken disabled:text-muted"
+              >
+                <Icon icon={editing ? faCheck : faPaperPlane} size={16} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                aria-label="Enregistrer un message vocal"
+                title="Enregistrer un message vocal"
+                onClick={startVoice}
+                className="tile grid size-10 shrink-0 place-items-center bg-brand text-white hover:bg-brand-deep"
+              >
+                <Icon icon={faMicrophone} size={17} />
+              </button>
             )}
           </div>
-
-          <textarea
-            ref={input}
-            rows={1}
-            value={text}
-            maxLength={MAX_MESSAGE_LENGTH}
-            onChange={(event) => change(event.target.value)}
-            onKeyDown={onKeyDown}
-            onPaste={(event) => {
-              if (event.clipboardData.files.length === 0) return
-              event.preventDefault()
-              void addFiles([...event.clipboardData.files])
-            }}
-            aria-label="Message"
-            placeholder="Écris un message"
-            className="mx-1 max-h-40 min-w-0 flex-1 resize-none rounded-xl bg-sunken px-3.5 py-2 text-base leading-6 outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-leaf"
-          />
-
-          <button
-            type="submit"
-            disabled={!canSend || saving}
-            aria-label={editing ? 'Enregistrer la modification' : 'Envoyer'}
-            className="leaf grid size-10 shrink-0 place-items-center bg-mango text-mango-ink hover:brightness-105 disabled:bg-sunken disabled:text-muted"
-          >
-            <SendHorizontal size={19} />
-          </button>
-        </div>
+        )}
       </div>
     </form>
+  )
+}
+
+type VoiceBarProps = { seconds: number; levels: number[]; onCancel: () => void; onSend: () => void }
+
+function VoiceBar({ seconds, levels, onCancel, onSend }: VoiceBarProps) {
+  return (
+    <div className="flex items-center gap-3">
+      <IconButton label="Supprimer l'enregistrement" onClick={onCancel} className="text-danger hover:bg-danger/10">
+        <Icon icon={faTrashCan} size={18} />
+      </IconButton>
+      <span className="flex items-center gap-2 font-medium tabular-nums" role="timer">
+        <span className="recording size-2.5 rounded-full bg-danger" />
+        {formatDuration(seconds)}
+      </span>
+      <span className="flex h-9 min-w-0 flex-1 items-center justify-end gap-[3px] overflow-hidden" aria-hidden="true">
+        {levels.map((level, index) => (
+          <span key={index} className="w-[3px] shrink-0 rounded-full bg-accent" style={{ height: `${Math.min(100, 10 + level * 400)}%` }} />
+        ))}
+      </span>
+      <button
+        type="button"
+        aria-label="Envoyer le message vocal"
+        onClick={onSend}
+        className="tile grid size-10 shrink-0 place-items-center bg-brand text-white hover:bg-brand-deep"
+      >
+        <Icon icon={faPaperPlane} size={16} />
+      </button>
+    </div>
   )
 }
 
@@ -283,13 +361,17 @@ function FilePreview({ file, onRemove }: { file: File; onRemove: () => void }) {
 
   return (
     <li className="flex items-center gap-2 rounded-lg bg-sunken p-1.5">
-      {url ? <img src={url} alt="" className="size-10 rounded-md object-cover" /> : <FileText size={24} className="mx-2 text-muted" aria-hidden="true" />}
+      {url ? (
+        <img src={url} alt="" className="size-10 rounded-md object-cover" />
+      ) : (
+        <Icon icon={faFileLines} size={24} className="mx-2 text-muted" aria-hidden="true" />
+      )}
       <span className="max-w-36 text-sm">
         <span className="block truncate font-medium">{file.name}</span>
         <span className="text-muted">{formatSize(file.size)}</span>
       </span>
       <IconButton label={`Retirer ${file.name}`} onClick={onRemove} className="text-muted hover:text-ink">
-        <X size={16} />
+        <Icon icon={faXmark} size={16} />
       </IconButton>
     </li>
   )

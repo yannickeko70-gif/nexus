@@ -17,7 +17,8 @@ export const keys = {
 
 type MessageCache = InfiniteData<MessagePage, number | null>
 
-const byRecent = (a: Conversation, b: Conversation) => b.last_message_at.localeCompare(a.last_message_at) || b.id - a.id
+const byRecent = (a: Conversation, b: Conversation) =>
+  Number(b.pinned) - Number(a.pinned) || b.last_message_at.localeCompare(a.last_message_at) || b.id - a.id
 
 function patchConversations(update: (list: Conversation[]) => Conversation[]) {
   queryClient.setQueryData<Conversation[]>(keys.conversations, (list) => list && update(list).sort(byRecent))
@@ -53,6 +54,7 @@ function replaceIn(page: MessagePage, message: Message): MessagePage {
           body: message.body,
           deleted: message.deleted,
           has_attachments: message.attachments.length > 0,
+          is_voice: message.attachments.some((file) => file.voice),
         },
       }
     }),
@@ -104,9 +106,7 @@ export function updateMessage(message: Message) {
     keys.messages(message.conversation_id),
     (cache) => cache && { ...cache, pages: cache.pages.map((page) => replaceIn(page, message)) },
   )
-  patchConversations((list) =>
-    list.map((item) => (item.last_message?.id === message.id ? { ...item, last_message: message } : item)),
-  )
+  patchConversations((list) => list.map((item) => (item.last_message?.id === message.id ? { ...item, last_message: message } : item)))
   // Un message non lu vient peut-être d'être supprimé : le serveur recalcule le compteur.
   if (message.deleted) void refreshConversation(message.conversation_id)
 }
@@ -114,9 +114,30 @@ export function updateMessage(message: Message) {
 const withRead = (conversation: Conversation, userId: number, messageId: number) =>
   conversation.members.map((member) =>
     member.id === userId && (member.last_read_message_id ?? 0) < messageId
-      ? { ...member, last_read_message_id: messageId }
+      ? {
+          ...member,
+          last_read_message_id: messageId,
+          last_delivered_message_id: Math.max(member.last_delivered_message_id ?? 0, messageId),
+        }
       : member,
   )
+
+export function markDelivered(conversationId: number, userId: number, messageId: number) {
+  patchConversations((list) =>
+    list.map((item) =>
+      item.id === conversationId
+        ? {
+            ...item,
+            members: item.members.map((member) =>
+              member.id === userId && (member.last_delivered_message_id ?? 0) < messageId
+                ? { ...member, last_delivered_message_id: messageId }
+                : member,
+            ),
+          }
+        : item,
+    ),
+  )
+}
 
 export function markRead(conversationId: number, userId: number, messageId: number, meId: number) {
   patchConversations((list) =>

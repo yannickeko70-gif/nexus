@@ -16,6 +16,7 @@ const MESSAGES: Record<number, string> = {
   403: "Tu n'as pas accès à cette action.",
   404: 'Cet élément est introuvable.',
   413: 'Les fichiers sont trop lourds.',
+  503: "L'e-mail n'a pas pu être envoyé. Réessaie dans quelques minutes.",
   429: 'Trop de demandes à la suite. Attends une minute, puis réessaie.',
 }
 
@@ -81,5 +82,5 @@ export const api = {
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
-  delete: <T>(path: string) => request<T>('DELETE', path),
+  delete: <T>(path: string, body?: unknown) => request<T>('DELETE', path, body),
 }

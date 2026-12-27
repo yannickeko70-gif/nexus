@@ -15,13 +15,18 @@ class MessagePolicy
     /** L'auteur, ou un administrateur du groupe. */
     public function delete(User $user, Message $message): bool
     {
-        return $this->react($user, $message)
+        return $this->isActive($user, $message)
             && ($message->user_id === $user->id
                 || ($message->conversation->isGroup() && $message->conversation->hasAdmin($user)));
     }
 
-    /** Agir sur un message demande d'être encore membre de la conversation. */
     public function react(User $user, Message $message): bool
+    {
+        return $this->isActive($user, $message) && $user->can('write', $message->conversation);
+    }
+
+    /** Agir sur un message demande d'être encore membre de la conversation. */
+    private function isActive(User $user, Message $message): bool
     {
         return $message->type === Message::TEXT
             && ! $message->isDeleted()

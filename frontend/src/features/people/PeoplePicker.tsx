@@ -1,18 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { Check, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { faCheck, faXmark } from '@fortawesome/free-solid-svg-icons'
+import { Icon } from '../../components/Icon'
+import { useState } from 'react'
 import { Avatar } from '../../components/ui'
+import { useDebounced } from '../../hooks/useDebounced'
 import { api } from '../../lib/api'
 import type { User } from '../../lib/types'
-
-function useDebounced(value: string, delay: number) {
-  const [debounced, setDebounced] = useState(value)
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delay)
-    return () => clearTimeout(timer)
-  }, [value, delay])
-  return debounced
-}
 
 type Props = {
   /** Personnes choisies. Sans cette liste, un clic choisit directement une personne. */
@@ -36,14 +29,7 @@ export function PeoplePicker({ selected, excluded = [], onToggle }: Props) {
     <div>
       <label>
         <span className="mb-1.5 block text-sm font-semibold">Chercher une personne</span>
-        <input
-          type="search"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          placeholder="Nom ou pseudo"
-          className="field"
-          autoFocus
-        />
+        <input type="search" value={text} onChange={(event) => setText(event.target.value)} placeholder="Nom ou pseudo" className="field" autoFocus />
       </label>
 
       {selected && selected.length > 0 && (
@@ -55,7 +41,7 @@ export function PeoplePicker({ selected, excluded = [], onToggle }: Props) {
                 onClick={() => onToggle(user)}
                 className="flex items-center gap-1.5 rounded-full bg-sunken py-1 pr-2 pl-3 text-sm font-medium"
               >
-                {user.name} <X size={15} aria-hidden="true" />
+                {user.name} <Icon icon={faXmark} size={15} aria-hidden="true" />
                 <span className="sr-only">Retirer</span>
               </button>
             </li>
@@ -82,9 +68,12 @@ export function PeoplePicker({ selected, excluded = [], onToggle }: Props) {
                   <Avatar user={user} size={40} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{user.name}</span>
-                    <span className="block truncate text-sm text-muted">@{user.username}</span>
+                    <span className="block truncate text-sm text-muted">
+                      @{user.username}
+                      {user.is_demo && ' (contact fictif)'}
+                    </span>
                   </span>
-                  {isSelected && <Check size={20} className="text-leaf" aria-hidden="true" />}
+                  {isSelected && <Icon icon={faCheck} size={20} className="text-accent" aria-hidden="true" />}
                 </button>
               </li>
             )

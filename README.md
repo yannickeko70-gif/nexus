@@ -1,107 +1,83 @@
-# Palabre
+# <img src="frontend/public/logo.svg" width="36" alt=""> Nexus
 
-Application de chat en temps réel : messages privés, groupes, photos et fichiers.
+Application de chat en temps réel : messages privés, groupes, messages vocaux, photos et fichiers. Le bouton **Essayer la démo** permet de la découvrir sans créer de compte.
 
-![La discussion de groupe dans Palabre](docs/apercu.png)
+![Une discussion dans Nexus](docs/apercu.png)
 
 ## Fonctions
 
-- Comptes : inscription, connexion, profil, photo, changement de mot de passe
-- Messages privés et groupes de 100 personnes maximum, avec administrateurs
-- Images et fichiers (5 par message, 4 Mo au total ; les photos sont réduites avant l'envoi), par bouton, glisser-déposer ou collage
-- Réactions, réponses, modification et suppression
-- En ligne, vu à, en train d'écrire, lu, compteur de messages non lus
-- Envoi avec reprise en cas de coupure, thème clair ou sombre, écran mobile
+- **Messages** : texte, vocaux, images et fichiers, réactions, réponses, modification, suppression, recherche
+- **Statuts** : une coche (envoyé), deux coches (reçu), deux coches bleues (lu), en ligne, en train d'écrire
+- **Notifications** même quand Nexus est fermé, avec mise en sourdine par conversation
+- **Appli installable** sur téléphone et ordinateur
+- **Groupes** de 100 personnes maximum, avec administrateurs
+- **Comptes** : profil, photo, mot de passe oublié par code à 6 chiffres, blocage d'une personne
+- **Démo** : un compte temporaire par visiteur, supprimé après 24 heures et isolé des vrais comptes
 
 ## Technologies
 
 | Partie | Outils |
 | --- | --- |
-| Interface (`frontend/`) | React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query, Zustand |
+| Interface (`frontend/`) | React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query, Zustand, Font Awesome |
 | API (`backend/`) | Laravel 13, Sanctum, PHPUnit |
 | Temps réel | Laravel Echo, avec Pusher en ligne ou Laravel Reverb en local |
+| Notifications | Web Push (chiffrement RFC 8291, clés VAPID) |
 | Données et fichiers | Supabase (PostgreSQL et Storage) |
 | Hébergement | Vercel |
 
 ## Installation
 
-Il faut **PHP 8.3 ou plus**, **Composer**, **Node.js 22.12 ou plus** et **Git**. `php -m` doit afficher `curl`, `fileinfo`, `pdo_pgsql`, `pdo_sqlite` et `zip` ; sinon, retire le `;` devant `extension=…` dans `php.ini` (`php --ini` donne son emplacement).
+Il faut **PHP 8.3 ou plus** (extensions `curl`, `fileinfo`, `mbstring`, `openssl`, `pdo_pgsql`, `pdo_sqlite`, `zip`, et `gd` pour les tests), **Composer**, **Node.js 22.12 ou plus** et **Git**.
 
-### 1. Supabase (base de données et fichiers)
+1. **Supabase** : crée un projet, puis un bucket privé. Note l'adresse du *Transaction pooler* (port 6543) et une clé d'accès S3. Désactive *Data API*.
+2. **Pusher** : crée une application *Channels*, cluster `eu`, et active *Enable client events*.
+3. **Gmail** : active la validation en deux étapes, puis crée un [mot de passe d'application](https://myaccount.google.com/apppasswords) pour l'envoi des codes.
+4. Lance `npm run setup`, puis remplis le haut de `backend/.env`.
+5. Lance `npm run db`, puis `npm run dev`, et ouvre <http://localhost:5173>.
 
-1. Crée un projet, région **West EU (Paris)**, avec un mot de passe fait seulement de lettres et de chiffres. Désactive **Data API** : l'application n'en a pas besoin.
-2. **Connect > Transaction pooler** : copie l'adresse (port 6543).
-3. **Storage** : crée un bucket privé nommé `palabre`.
-4. **Storage > S3** : active la connexion S3, copie l'endpoint et la région, puis crée une clé d'accès.
+| Commande | Rôle |
+| --- | --- |
+| `npm run setup` | Installe tout, crée `backend/.env` et les clés |
+| `npm run upgrade` | Après une mise à jour du code : paquets et nouvelles lignes de `.env` |
+| `npm run db` | Crée ou met à jour les tables |
+| `npm run dev` | Lance l'API et l'interface |
+| `npm run dev:local` | Idem, avec Reverb à la place de Pusher |
+| `npm run test` | Tests de l'API et compilation de l'interface |
+| `npm run vercel:env` | Prépare les variables à importer dans Vercel |
 
-### 2. Pusher (temps réel)
-
-1. Crée une application **Channels**, cluster **eu**.
-2. **App Settings** : active **Enable client events** (pour « est en train d'écrire »).
-3. **App Keys** : copie les quatre valeurs.
-
-### 3. Lancer sur ton ordinateur
-
-```bash
-npm run setup     # installe tout et crée backend/.env
-```
-
-Remplis le haut de `backend/.env`, puis :
-
-```bash
-npm run db        # crée les tables et les comptes de démonstration
-npm run dev       # ouvre ensuite http://localhost:5173
-```
-
-Comptes de démonstration : `awa@palabre.test`, `lucas@palabre.test`, `ines@palabre.test`, `thomas@palabre.test` et `mei@palabre.test`, mot de passe `password`.
-
-> Ton ordinateur et le site en ligne utilisent la même base : un message écrit d'un côté apparaît de l'autre.
-
-### Sans Supabase ni Pusher
-
-Le bas de `backend/.env` explique comment tout garder en local, avec `docker compose up -d` pour PostgreSQL et `npm run dev:local` pour lancer aussi Reverb.
+Pour travailler sans Supabase ni Pusher, suis le bas de `backend/.env` et lance `docker compose up -d` pour PostgreSQL.
 
 ## Mise en ligne sur Vercel
 
-1. Envoie le projet sur GitHub. Les fichiers `.env` sont exclus par `.gitignore`.
-2. `npm run vercel:env` crée `vercel.env`, avec les seules variables nécessaires.
-3. Sur Vercel, importe le dépôt en gardant la racine du projet, importe `vercel.env` dans **Environment Variables**, puis déploie.
-4. Supprime `vercel.env` : il contient tes secrets.
+1. Envoie le projet sur GitHub. Les fichiers `.env` sont exclus.
+2. Lance `npm run vercel:env`.
+3. Importe le dépôt sur Vercel en gardant la racine, importe `vercel.env` dans **Environment Variables**, déploie, puis supprime `vercel.env`.
 
-Ensuite, chaque `git push` sur `main` met le site à jour. Après une nouvelle migration, relance `npm run db`.
-
-`vercel.json` déclare deux services sous la même adresse : `web` (React) et `api` (Laravel dans un conteneur, voir `backend/Dockerfile`). Les services et les conteneurs sont en bêta chez Vercel.
+Chaque `git push` sur `main` met ensuite le site à jour. Si le changement contient une migration, lance d'abord `npm run db`.
 
 ## Comment ça marche
 
-1. L'interface envoie un message à l'API, qui vérifie les droits et l'enregistre.
-2. L'API prévient Pusher, qui le transmet au canal privé `user.{id}` de chaque membre.
-3. L'interface de chaque membre ajoute le message à son cache, sans recharger.
+1. L'interface envoie le message à l'API, qui vérifie les droits et l'enregistre.
+2. L'API prévient Pusher, qui le transmet au canal privé `user.{id}` de chaque membre. Elle envoie aussi une notification chiffrée à leurs appareils.
+3. L'appareil qui reçoit le message le signale : l'expéditeur voit deux coches, puis deux coches bleues à la lecture.
 
 Quelques choix à connaître :
 
-- **Un canal par personne** plutôt que par conversation : un seul abonnement suffit, et une nouvelle conversation arrive tout de suite.
 - **Pas de doublon** : chaque message porte un identifiant créé par le navigateur, donc un renvoi après une coupure ne l'enregistre qu'une fois.
 - **Fichiers privés** : ils passent par l'API, qui vérifie que la personne est membre de la conversation.
+- **Code de réinitialisation** : valable 10 minutes, 5 essais, enregistré sous forme hachée, sans révéler si l'adresse a un compte.
 - **Cookie de session** plutôt que jeton dans le navigateur : un script malveillant ne peut pas le lire.
-- **Temps réel en panne** : les messages sont quand même enregistrés, puis récupérés à la reconnexion.
+- **Temps réel ou notifications en panne** : les messages sont quand même enregistrés, puis récupérés.
 
 | Pour modifier… | Regarde… |
 | --- | --- |
 | Les adresses de l'API | `backend/routes/api.php` |
-| Les règles d'envoi, de modification et de suppression | `backend/app/Services/MessageService.php` |
+| Les messages, les notifications, la démo | `backend/app/Services/` |
 | Qui a le droit de faire quoi | `backend/app/Policies/` |
 | Les événements reçus en direct | `frontend/src/hooks/useRealtime.ts` |
 | Les couleurs | `frontend/src/index.css` |
 
-## Tests
+## Limites connues
 
-```bash
-npm run test
-```
-
-Les tests utilisent SQLite en mémoire : ils ne touchent pas à ta base.
-
-## Pas encore inclus
-
-Mot de passe oublié et vérification de l'e-mail (il faut un service d'envoi d'e-mails), blocage d'une personne, recherche dans les messages, notifications du navigateur.
+- 4 Mo par message, à cause de la limite de Vercel. Les photos sont réduites avant l'envoi.
+- Sur iPhone, les notifications demandent d'ajouter Nexus à l'écran d'accueil.

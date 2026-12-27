@@ -24,6 +24,7 @@ class UserResource extends JsonResource
             'avatar_url' => $this->avatar_path
                 ? "/api/users/{$this->id}/avatar?v=".substr(md5($this->avatar_path), 0, 8)
                 : null,
+            'is_demo' => $this->kind !== User::MEMBER,
             'last_seen_at' => $this->last_seen_at?->toISOString(),
         ];
     }

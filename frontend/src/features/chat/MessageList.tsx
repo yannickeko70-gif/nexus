@@ -1,11 +1,13 @@
-import { ArrowDown } from 'lucide-react'
+import { faArrowDown } from '@fortawesome/free-solid-svg-icons'
+import { Icon } from '../../components/Icon'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../../components/ui'
 import { useMessages } from '../../hooks/useChat'
 import { api } from '../../lib/api'
 import { markRead } from '../../lib/cache'
-import { firstName, formatDay, listNames } from '../../lib/format'
-import type { Conversation, Message } from '../../lib/types'
+import { deliveryOf, firstName, formatDay, listNames } from '../../lib/format'
+import type { Account, Conversation, Message } from '../../lib/types'
+import { clearNotifications } from '../../lib/push'
 import { useOutbox } from '../../stores/outbox'
 import { usePresence } from '../../stores/presence'
 import { notify, notifyError } from '../../stores/ui'
@@ -14,7 +16,9 @@ import { MessageBubble, OutgoingBubble } from './MessageBubble'
 
 type Props = {
   conversation: Conversation
-  meId: number
+  me: Account
+  /** Message à montrer, venu de la recherche. « key » change à chaque clic. */
+  jump: { id: number; key: string } | null
   isAdmin: boolean
   onReply: (message: Message) => void
   onEdit: (message: Message) => void
@@ -34,7 +38,8 @@ const follows = (previous: Message | undefined, message: Message) =>
   sameDay(previous, message) &&
   Date.parse(message.created_at) - Date.parse(previous.created_at) < GROUP_GAP
 
-export function MessageList({ conversation, meId, isAdmin, ...actions }: Props) {
+export function MessageList({ conversation, me: account, jump, isAdmin, ...actions }: Props) {
+  const meId = account.id
   const { data, isPending, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useMessages(conversation.id)
   const messages = useMemo(() => data?.pages.flatMap((page) => page.data).reverse() ?? [], [data])
 
@@ -141,6 +146,7 @@ export function MessageList({ conversation, meId, isAdmin, ...actions }: Props) 
   useEffect(() => {
     if (!lastId || lastId <= myLastRead || !focused || !atBottom) return
     markRead(conversation.id, meId, lastId, meId)
+    void clearNotifications(conversation.id)
     api.post(`/conversations/${conversation.id}/read`, { message_id: lastId }).catch(() => {
       // Sans gravité : la lecture sera signalée au prochain message.
     })
@@ -175,11 +181,19 @@ export function MessageList({ conversation, meId, isAdmin, ...actions }: Props) 
     return () => clearTimeout(timer)
   }, [foundId])
 
-  const jumpTo = (id: number) => {
+  const jumpTo = useCallback((id: number) => {
     // On quitte le bas : le suivi automatique ne doit pas nous y ramener pendant le chargement.
     atBottomRef.current = false
     setTarget(id)
-  }
+  }, [])
+
+  const jumpId = jump?.id
+  const jumpKey = jump?.key
+  const ready = data !== undefined
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (jumpId && ready) jumpTo(jumpId)
+  }, [jumpId, jumpKey, ready, jumpTo])
 
   const others = conversation.members.filter((member) => member.id !== meId)
   const lastOwn = messages.findLast((message) => message.user.id === meId && message.type === 'text' && !message.deleted)
@@ -211,14 +225,12 @@ export function MessageList({ conversation, meId, isAdmin, ...actions }: Props) 
               const isUnreadStart = message.id === firstUnreadId
               return (
                 <Fragment key={message.id}>
-                  {startsDay && (
-                    <li className="my-4 text-center text-sm font-medium text-muted">{formatDay(message.created_at)}</li>
-                  )}
+                  {startsDay && <li className="my-4 text-center text-sm font-medium text-muted">{formatDay(message.created_at)}</li>}
                   {isUnreadStart && (
                     <li id="nouveaux-messages" className="my-4 flex items-center gap-3 text-sm font-semibold">
-                      <span className="h-0.5 flex-1 bg-mango" />
+                      <span className="h-0.5 flex-1 bg-coral" />
                       Nouveaux messages
-                      <span className="h-0.5 flex-1 bg-mango" />
+                      <span className="h-0.5 flex-1 bg-coral" />
                     </li>
                   )}
                   {message.type === 'system' ? (
@@ -232,7 +244,8 @@ export function MessageList({ conversation, meId, isAdmin, ...actions }: Props) 
                       canDelete={message.user.id === meId || (isAdmin && conversation.type === 'group')}
                       isFirst={isUnreadStart || !follows(previous, message)}
                       isLast={!messages[index + 1] || !follows(message, messages[index + 1])}
-                      isRead={others.length > 0 && others.every((member) => (member.last_read_message_id ?? 0) >= message.id)}
+                      canAct={conversation.write_block === null}
+                      delivery={deliveryOf(message, conversation, meId)}
                       isFound={foundId === message.id}
                       onJump={jumpTo}
                       onOpenImage={setImage}
@@ -243,7 +256,7 @@ export function MessageList({ conversation, meId, isAdmin, ...actions }: Props) 
               )
             })}
             {outgoing.map((item) => (
-              <OutgoingBubble key={item.client_id} item={item} meId={meId} />
+              <OutgoingBubble key={item.client_id} item={item} me={account} />
             ))}
           </ol>
 
@@ -260,10 +273,8 @@ export function MessageList({ conversation, meId, isAdmin, ...actions }: Props) 
           onClick={() => scrollToBottom(true)}
           className="absolute right-5 bottom-4 flex h-11 items-center gap-2 rounded-full border border-line bg-surface px-3 font-semibold shadow-md hover:bg-sunken"
         >
-          {conversation.unread_count > 0 && (
-            <span className="rounded-full bg-mango px-2 text-sm text-mango-ink">{conversation.unread_count}</span>
-          )}
-          <ArrowDown size={20} aria-hidden="true" />
+          {conversation.unread_count > 0 && <span className="rounded-full bg-coral px-2 text-sm text-coral-ink">{conversation.unread_count}</span>}
+          <Icon icon={faArrowDown} size={20} aria-hidden="true" />
           <span className="sr-only">Aller aux derniers messages</span>
         </button>
       )}
@@ -284,7 +295,7 @@ function TypingIndicator({ conversation }: { conversation: Conversation }) {
         <span className="flex items-center gap-2">
           <span className="flex gap-1" aria-hidden="true">
             {[0, 1, 2].map((dot) => (
-              <span key={dot} className="typing-dot size-1.5 rounded-full bg-leaf" style={{ animationDelay: `${dot * 0.15}s` }} />
+              <span key={dot} className="typing-dot size-1.5 rounded-full bg-accent" style={{ animationDelay: `${dot * 0.15}s` }} />
             ))}
           </span>
           {listNames(people.map(firstName))} {people.length > 1 ? 'écrivent' : 'écrit'}…

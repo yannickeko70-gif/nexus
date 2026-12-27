@@ -1,8 +1,8 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "fofack-ai/palabre-api",
+    "name": "fofack-ai/nexus-api",
     "type": "project",
-    "description": "API de Palabre, application de chat en temps réel",
+    "description": "API de Nexus, application de chat en temps réel",
     "keywords": [
         "chat",
         "laravel",

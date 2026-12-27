@@ -31,6 +31,10 @@ return [
     'string' => 'Ce champ doit être du texte.',
     'unique' => 'Cette valeur est déjà utilisée.',
     'uploaded' => 'Le fichier n\'a pas pu être envoyé. Il est peut-être trop lourd.',
+    'digits' => 'Le code contient :digits chiffres.',
+    'boolean' => 'Cette valeur n\'est pas acceptée.',
+    'size' => ['string' => 'Cette valeur est invalide.'],
+    'required_with' => 'Ce champ est obligatoire.',
     'uuid' => 'Cet identifiant est invalide.',
 
     'custom' => [

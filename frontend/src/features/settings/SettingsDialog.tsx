@@ -1,11 +1,14 @@
 import { useMutation } from '@tanstack/react-query'
-import { Camera, LogOut } from 'lucide-react'
+import { faCamera, faRightFromBracket } from '@fortawesome/free-solid-svg-icons'
+import { Icon } from '../../components/Icon'
 import { useRef, type FormEvent } from 'react'
-import { Avatar, Button, Dialog, Field } from '../../components/ui'
+import { Avatar, Button, Dialog, Field, PasswordField } from '../../components/ui'
 import { logout, setAccount, useMe } from '../../hooks/useAuth'
 import { api, ApiError } from '../../lib/api'
 import { keys, queryClient } from '../../lib/cache'
 import type { Account } from '../../lib/types'
+import { DeviceSettings } from './DeviceSettings'
+import { BlockedPeople } from './BlockedPeople'
 import { notify, notifyError, setTheme, useUi, type Theme } from '../../stores/ui'
 
 const THEMES: { value: Theme; label: string }[] = [
@@ -74,7 +77,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           <div className="flex items-center gap-4">
             <Avatar user={me} size={72} />
             <Button variant="quiet" busy={avatar.isPending} onClick={() => fileInput.current?.click()}>
-              <Camera size={18} aria-hidden="true" /> Changer la photo
+              <Icon icon={faCamera} size={18} aria-hidden="true" /> Changer la photo
             </Button>
             <input
               ref={fileInput}
@@ -98,6 +101,8 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           </Button>
         </form>
 
+        <DeviceSettings publicKey={me.push_key} />
+
         <fieldset>
           <legend className="mb-2 text-sm font-semibold">Apparence</legend>
           <div className="grid grid-cols-3 gap-1 rounded-lg bg-sunken p-1">
@@ -115,32 +120,34 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           </div>
         </fieldset>
 
-        <form ref={passwordForm} onSubmit={submit(password)} className="space-y-4">
-          <input type="text" name="username" autoComplete="username" value={me.email} readOnly hidden />
-          <Field
-            label="Mot de passe actuel"
-            name="current_password"
-            type="password"
-            autoComplete="current-password"
-            required
-            error={passwordErrors.current_password}
-          />
-          <Field
-            label="Nouveau mot de passe"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            required
-            hint="8 caractères minimum."
-            error={passwordErrors.password}
-          />
-          <Button type="submit" variant="quiet" busy={password.isPending}>
-            Changer le mot de passe
-          </Button>
-        </form>
+        {!me.is_guest && <BlockedPeople />}
+
+        {!me.is_guest && (
+          <form ref={passwordForm} onSubmit={submit(password)} className="space-y-4">
+            <input type="text" name="username" autoComplete="username" value={me.email} readOnly hidden />
+            <PasswordField
+              label="Mot de passe actuel"
+              name="current_password"
+              autoComplete="current-password"
+              required
+              error={passwordErrors.current_password}
+            />
+            <PasswordField
+              label="Nouveau mot de passe"
+              name="password"
+              autoComplete="new-password"
+              required
+              hint="8 caractères minimum."
+              error={passwordErrors.password}
+            />
+            <Button type="submit" variant="quiet" busy={password.isPending}>
+              Changer le mot de passe
+            </Button>
+          </form>
+        )}
 
         <Button variant="danger" className="w-full" busy={signOut.isPending} onClick={() => signOut.mutate()}>
-          <LogOut size={18} aria-hidden="true" /> Se déconnecter
+          <Icon icon={faRightFromBracket} size={18} aria-hidden="true" /> {me.is_guest ? 'Quitter la démo' : 'Se déconnecter'}
         </Button>
       </div>
     </Dialog>

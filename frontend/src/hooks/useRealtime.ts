@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
-import { addMessage, dropConversation, keys, markRead, queryClient, refreshConversation, updateMessage } from '../lib/cache'
+import { addMessage, dropConversation, keys, markDelivered, markRead, queryClient, refreshConversation, updateMessage } from '../lib/cache'
 import { disconnectEcho, getEcho } from '../lib/echo'
 import type { Message } from '../lib/types'
 import { addOnline, removeOnline, setConnected, setOnline, startTyping, stopTyping } from '../stores/presence'
@@ -12,6 +12,12 @@ type MessageEvent = { message: Message } | { message_id: number }
 /** Un très long message arrive sous forme de référence : son contenu est alors demandé à l'API. */
 const fullMessage = (event: MessageEvent) =>
   'message' in event ? event.message : api.get<Message>(`/messages/${event.message_id}`).catch(() => null)
+
+/** Dit aux expéditeurs que leurs messages sont arrivés : leurs coches passent à deux. */
+const confirmDelivery = (conversationId?: number) =>
+  void api.post('/delivered', conversationId ? { conversation_id: conversationId } : {}).catch(() => {
+    // Sans gravité : ce sera refait au prochain message ou à la prochaine ouverture.
+  })
 
 /** Connexion temps réel de la session : à utiliser une seule fois, dans l'écran principal. */
 export function useRealtime(meId: number) {
@@ -31,6 +37,7 @@ export function useRealtime(meId: number) {
         if (!message) return
         stopTyping(message.conversation_id, message.user.id)
         addMessage(message, meId)
+        if (message.user.id !== meId) confirmDelivery(message.conversation_id)
       })
       .listen('.message.updated', async (event: MessageEvent) => {
         const message = await fullMessage(event)
@@ -39,6 +46,9 @@ export function useRealtime(meId: number) {
       .listen('.conversation.changed', (event: { conversation_id: number }) => refreshConversation(event.conversation_id))
       .listen('.conversation.read', (event: { conversation_id: number; user_id: number; message_id: number }) =>
         markRead(event.conversation_id, event.user_id, event.message_id, meId),
+      )
+      .listen('.conversation.delivered', (event: { conversation_id: number; user_id: number; message_id: number }) =>
+        markDelivered(event.conversation_id, event.user_id, event.message_id),
       )
       .listen('.conversation.removed', (event: { conversation_id: number }) => {
         dropConversation(event.conversation_id)
@@ -63,6 +73,7 @@ export function useRealtime(meId: number) {
         return
       }
       setConnected(true)
+      confirmDelivery()
       // Des messages ont pu arriver pendant la coupure.
       if (wasConnected) {
         void queryClient.invalidateQueries({ queryKey: keys.conversations })
