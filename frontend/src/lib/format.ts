@@ -41,6 +41,9 @@ export function formatLastSeen(iso: string | null) {
   return `Vu le ${shortDate.format(date)}`
 }
 
+const dayAndTime = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+export const formatExpiry = (iso: string) => dayAndTime.format(new Date(iso))
+
 export function formatSize(bytes: number) {
   if (bytes < 1024) return `${bytes} o`
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} Ko`
@@ -68,6 +71,7 @@ export function deliveryOf(message: Message, conversation: Conversation, meId: n
 
 export function messagePreview(message: Message) {
   if (message.deleted) return 'Message supprimé'
+  if (message.poll) return `Sondage : ${message.body}`
   if (message.body) return message.body
   if (message.attachments.length === 0) return ''
   if (message.attachments[0].voice) return 'Message vocal'

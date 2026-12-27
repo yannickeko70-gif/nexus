@@ -13,6 +13,8 @@ class AttachmentController extends Controller
     /** Les fichiers sont privés : seuls les membres de la conversation peuvent les ouvrir. */
     public function show(Request $request, Attachment $attachment): StreamedResponse
     {
+        // Message éphémère arrivé à son terme : son fichier non plus n'existe plus.
+        abort_unless($attachment->message, 404);
         Gate::authorize('view', $attachment->message->conversation);
         abort_unless(Storage::exists($attachment->path), 404);
 

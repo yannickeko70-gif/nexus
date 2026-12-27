@@ -53,6 +53,8 @@ export function useRealtime(meId: number, visible: boolean) {
       .listen('.conversation.delivered', (event: { conversation_id: number; user_id: number; message_id: number }) =>
         markDelivered(event.conversation_id, event.user_id, event.message_id),
       )
+      // Un appareil a été déconnecté à distance. Si c'est celui-ci, la réponse 401 ramène à la connexion.
+      .listen('.sessions.revoked', () => void api.get('/user').catch(() => {}))
       .listen('.conversation.removed', (event: { conversation_id: number }) => {
         dropConversation(event.conversation_id)
         if (window.location.pathname === `/c/${event.conversation_id}`) navigateRef.current('/', { replace: true })

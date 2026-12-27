@@ -1,4 +1,5 @@
 import {
+  faAt,
   faBellSlash,
   faCheckDouble,
   faComments,
@@ -177,7 +178,7 @@ function DemoBanner() {
 function Row({ conversation, meId }: { conversation: Conversation; meId: number }) {
   const last = conversation.last_message
   const unread = conversation.unread_count
-  const loud = unread > 0 && !conversation.muted
+  const loud = unread > 0 && (!conversation.muted || conversation.mentioned)
   const mine = last?.type === 'text' && !last.deleted && last.user.id === meId
   const author = last?.type === 'text' && !last.deleted && !mine && conversation.type === 'group' ? `${firstName(last.user)} : ` : ''
 
@@ -199,6 +200,11 @@ function Row({ conversation, meId }: { conversation: Conversation; meId: number 
           </span>
           {conversation.muted && <Icon icon={faBellSlash} size={12} label="En sourdine" className="text-muted" />}
           {conversation.pinned && <Icon icon={faThumbtack} size={12} label="Épinglée" className="text-muted" />}
+          {conversation.mentioned && (
+            <span className="grid size-5 shrink-0 place-items-center rounded-full bg-brand text-white">
+              <Icon icon={faAt} size={11} label="On te mentionne" />
+            </span>
+          )}
           {unread > 0 && (
             <span
               className={`min-w-5 shrink-0 rounded-full px-1.5 text-center text-xs leading-5 font-bold ${loud ? 'bg-coral text-coral-ink' : 'bg-sunken text-muted'}`}

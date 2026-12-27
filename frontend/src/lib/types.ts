@@ -23,8 +23,19 @@ export type Account = User & {
   is_guest: boolean
   hide_last_seen: boolean
   hide_read: boolean
+  two_factor: boolean
   push_key: string | null
   realtime: Realtime
+}
+
+export type Device = {
+  id: string
+  browser: string | null
+  system: string | null
+  mobile: boolean
+  ip: string | null
+  last_active_at: string
+  current: boolean
 }
 
 export type Member = User & {
@@ -59,6 +70,10 @@ export type ReplyPreview = {
   deleted: boolean
 }
 
+export type Poll = { multiple: boolean; closed: boolean; options: { id: number; text: string; user_ids: number[] }[] }
+
+export type LinkPreview = { url: string; site: string; title: string; description: string | null; image_url: string | null }
+
 export type Message = {
   id: number
   conversation_id: number
@@ -70,6 +85,12 @@ export type Message = {
   attachments: Attachment[]
   reactions: { emoji: string; user_ids: number[] }[]
   forwarded: boolean
+  /** Sondage : la question est le texte du message. */
+  poll: Poll | null
+  mentions: { id: number; username: string }[]
+  link_preview: LinkPreview | null
+  /** Message éphémère : heure à laquelle il disparaît. */
+  expires_at: string | null
   edited_at: string | null
   deleted: boolean
   created_at: string
@@ -88,9 +109,18 @@ export type Conversation = {
   avatar_url: string | null
   members: Member[]
   last_message: Message | null
+  pinned_message: Message | null
+  /** Durée des messages éphémères, en secondes. */
+  message_ttl: number | null
+  /** Lien d'invitation, connu des administrateurs seulement. */
+  invite_token: string | null
+  theme: string | null
+  wallpaper: string | null
   pinned: boolean
   muted: boolean
   write_block: 'blocked_by_me' | 'unavailable' | null
   unread_count: number
+  /** Un message non lu me mentionne. */
+  mentioned: boolean
   last_message_at: string
 }

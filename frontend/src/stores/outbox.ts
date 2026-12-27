@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { api, ApiError } from '../lib/api'
-import { addMessage } from '../lib/cache'
+import { addMessage, updateMessage } from '../lib/cache'
 import { demoReply } from '../lib/demo'
+import { firstUrl } from '../lib/text'
 import type { Account, Message, ReplyPreview, Voice } from '../lib/types'
 
 export type OutgoingMessage = {
@@ -43,10 +44,18 @@ async function deliver(item: OutgoingMessage, me: Account) {
     addMessage(message, me.id)
     discard(item.client_id)
     if (me.is_guest) void demoReply(item.conversation_id, me.id)
+    else if (firstUrl(message.body)) void loadPreview(message)
   } catch (error) {
     patch(item.client_id, error instanceof ApiError ? error.message : "L'envoi a échoué.")
   }
 }
+
+/** L'aperçu du lien arrive après le message. Un site qui n'en donne pas n'est pas une erreur. */
+export const loadPreview = (message: Message) =>
+  api.post<Message>(`/messages/${message.id}/preview`).then(
+    (updated) => updated.link_preview && updateMessage(updated),
+    () => {},
+  )
 
 // Envoi l'un après l'autre : les messages arrivent toujours dans l'ordre où ils ont été écrits.
 let queue: Promise<void> = Promise.resolve()

@@ -1,5 +1,5 @@
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
-import { faCopy, faPen, faReply, faShare, faStar, faTrashCan } from '@fortawesome/free-solid-svg-icons'
+import { faCopy, faPen, faReply, faShare, faStar, faThumbtack, faTrashCan } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from '../../components/Icon'
 import { toggleStar } from '../../hooks/useStars'
 import { REACTIONS } from '../../lib/constants'
@@ -12,6 +12,7 @@ export type MessageHandlers = {
   onDelete: (message: Message) => void
   onForward: (message: Message) => void
   onReact: (message: Message, emoji: string) => void
+  onPin: (message: Message, pinned: boolean) => void
 }
 
 type Props = MessageHandlers & {
@@ -20,12 +21,14 @@ type Props = MessageHandlers & {
   canAct: boolean
   canDelete: boolean
   starred: boolean
+  pinned: boolean
+  canPin: boolean
   /** Referme le menu ou le panneau après chaque choix. */
   onClose: () => void
   large?: boolean
 }
 
-export function MessageActions({ message, own, canAct, canDelete, starred, onClose, large = false, ...actions }: Props) {
+export function MessageActions({ message, own, canAct, canDelete, starred, pinned, canPin, onClose, large = false, ...actions }: Props) {
   const run = (action: () => void) => () => {
     onClose()
     action()
@@ -40,10 +43,11 @@ export function MessageActions({ message, own, canAct, canDelete, starred, onClo
 
   const items: ({ label: string; icon: IconDefinition; action: () => void; danger?: boolean } | false)[] = [
     canAct && { label: 'Répondre', icon: faReply, action: () => actions.onReply(message) },
-    { label: 'Transférer', icon: faShare, action: () => actions.onForward(message) },
+    !message.poll && { label: 'Transférer', icon: faShare, action: () => actions.onForward(message) },
+    canPin && { label: pinned ? 'Désépingler' : 'Épingler en haut', icon: faThumbtack, action: () => actions.onPin(message, pinned) },
     { label: starred ? 'Retirer des importants' : 'Marquer comme important', icon: faStar, action: () => void toggleStar(message, starred) },
     message.body !== null && { label: 'Copier le texte', icon: faCopy, action: copy },
-    own && canAct && !isVoice && { label: 'Modifier', icon: faPen, action: () => actions.onEdit(message) },
+    own && canAct && !isVoice && !message.poll && { label: 'Modifier', icon: faPen, action: () => actions.onEdit(message) },
     canDelete && { label: 'Supprimer', icon: faTrashCan, action: () => actions.onDelete(message), danger: true },
   ]
 

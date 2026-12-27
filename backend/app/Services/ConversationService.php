@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ConversationService
@@ -29,15 +30,29 @@ class ConversationService
             ->where('messages.type', Message::TEXT)
             ->whereNull('messages.deleted_at');
 
+        $mentions = DB::table('mentions')
+            ->join('messages', 'messages.id', '=', 'mentions.message_id')
+            ->selectRaw('count(*)')
+            ->whereColumn('messages.conversation_id', 'conversations.id')
+            ->whereRaw('messages.id > coalesce(conversation_user.last_read_message_id, 0)')
+            ->where('mentions.user_id', $user->id)
+            ->where('messages.user_id', '!=', $user->id)
+            ->where(fn ($query) => $query->whereNull('messages.expires_at')->orWhere('messages.expires_at', '>', now()));
+
         return $user->conversations()
             ->select('conversations.*')
             ->selectSub($unread, 'unread_count')
+            ->selectSub($mentions, 'unread_mentions')
             // Une conversation privée encore vide n'apparaît que chez la personne qui l'a ouverte.
             ->where(fn ($query) => $query
                 ->where('conversations.type', Conversation::GROUP)
                 ->orWhere('conversations.created_by', $user->id)
                 ->orWhereHas('messages'))
-            ->with(['members', ...array_map(fn ($relation) => "lastMessage.$relation", Message::DISPLAY)])
+            ->with([
+                'members',
+                ...array_map(fn ($relation) => "lastMessage.$relation", Message::DISPLAY),
+                ...array_map(fn ($relation) => "pinnedMessage.$relation", Message::DISPLAY),
+            ])
             ->orderByRaw('case when conversation_user.pinned_at is null then 1 else 0 end')
             ->orderByDesc('conversations.last_message_at')
             ->orderByDesc('conversations.id');
@@ -149,6 +164,66 @@ class ConversationService
         }
     }
 
+    /** Arrivée par le lien d'invitation. */
+    public function join(Conversation $conversation, User $user): void
+    {
+        $joined = DB::transaction(function () use ($conversation, $user) {
+            Conversation::whereKey($conversation->id)->lockForUpdate()->first();
+            if ($conversation->hasMember($user)) {
+                return false;
+            }
+            if ($conversation->members()->count() >= Conversation::MAX_MEMBERS) {
+                throw ValidationException::withMessages(['invite' => 'Ce groupe est complet.']);
+            }
+            // Le passé du groupe reste lisible, mais ne compte pas comme « non lu ».
+            $last = $conversation->messages()->max('id');
+            $conversation->members()->attach($user->id, ['last_read_message_id' => $last, 'last_delivered_message_id' => $last]);
+
+            return true;
+        });
+
+        if ($joined) {
+            $this->messages->system($conversation, $user, "{$user->name} a rejoint le groupe avec le lien d'invitation");
+            $this->changed($conversation);
+        }
+    }
+
+    public function renewInvite(Conversation $conversation): void
+    {
+        $conversation->update(['invite_token' => Str::random(22)]);
+        $this->changed($conversation);
+    }
+
+    public function removeInvite(Conversation $conversation): void
+    {
+        $conversation->update(['invite_token' => null]);
+        $this->changed($conversation);
+    }
+
+    public function pin(Conversation $conversation, User $actor, ?Message $message): void
+    {
+        if ($conversation->pinned_message_id === $message?->id) {
+            return;
+        }
+        $conversation->update(['pinned_message_id' => $message?->id]);
+        if ($message) {
+            $this->messages->system($conversation, $actor, "{$actor->name} a épinglé un message");
+        }
+        $this->changed($conversation);
+    }
+
+    public function setTtl(Conversation $conversation, User $actor, ?int $ttl): void
+    {
+        if ($conversation->message_ttl === $ttl) {
+            return;
+        }
+        $conversation->update(['message_ttl' => $ttl]);
+        $this->messages->system($conversation, $actor, $ttl
+            ? "{$actor->name} a activé les messages éphémères : ils disparaissent après ".Conversation::TTLS[$ttl]
+            : "{$actor->name} a désactivé les messages éphémères");
+        $this->changed($conversation);
+    }
+
     public function setRole(Conversation $conversation, User $member, string $role): void
     {
         DB::transaction(function () use ($conversation, $member, $role) {
@@ -181,6 +256,11 @@ class ConversationService
 
             return $remaining->isEmpty();
         });
+
+        // Le lien d'invitation permettrait à la personne retirée de revenir aussitôt.
+        if (! $actor->is($member) && $conversation->invite_token) {
+            $conversation->update(['invite_token' => Str::random(22)]);
+        }
 
         broadcast(new ConversationRemoved([$member->id], ['conversation_id' => $conversation->id]));
 

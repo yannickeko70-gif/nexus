@@ -28,6 +28,12 @@ class ConversationPolicy
         return $conversation->isGroup() && $conversation->hasAdmin($user);
     }
 
+    /** Épingler un message ou régler les messages éphémères : les deux personnes en privé, les administrateurs dans un groupe. */
+    public function organize(User $user, Conversation $conversation): bool
+    {
+        return $conversation->isGroup() ? $conversation->hasAdmin($user) : $this->write($user, $conversation);
+    }
+
     public function leave(User $user, Conversation $conversation): bool
     {
         return $conversation->isGroup() && $conversation->hasMember($user);

@@ -1,14 +1,28 @@
-import { faBan, faClock, faEllipsis, faFaceSmile, faFileLines, faMicrophone, faReply, faShare, faStar } from '@fortawesome/free-solid-svg-icons'
+import {
+  faBan,
+  faClock,
+  faEllipsis,
+  faFaceSmile,
+  faFileLines,
+  faHourglassHalf,
+  faMicrophone,
+  faReply,
+  faShare,
+  faStar,
+} from '@fortawesome/free-solid-svg-icons'
 import { Icon } from '../../components/Icon'
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { useMessageGestures } from '../../hooks/useMessageGestures'
 import { Avatar, Sheet, Ticks, type Delivery } from '../../components/ui'
 import { fileIcon } from '../../lib/fileIcon'
-import { firstName, formatDuration, formatSize, formatTime, listNames, replyText } from '../../lib/format'
+import { firstName, formatDuration, formatExpiry, formatSize, formatTime, listNames, replyText } from '../../lib/format'
+import { splitText } from '../../lib/text'
 import type { Account, Attachment, Member, Message, ReplyPreview } from '../../lib/types'
 import { discard, retry, type OutgoingMessage } from '../../stores/outbox'
 import type { LightboxImage } from './Lightbox'
+import { LinkCard } from './LinkCard'
 import { MessageActions, ReactionRow, type MessageHandlers } from './MessageActions'
+import { PollCard } from './PollCard'
 import { VoicePlayer } from './VoicePlayer'
 
 type Props = {
@@ -25,13 +39,15 @@ type Props = {
   onJump: (id: number) => void
   onOpenImage: (image: LightboxImage) => void
   starred: boolean
+  pinned: boolean
+  canPin: boolean
 } & MessageHandlers
 
 const bubbleShape = (own: boolean, isLast: boolean) =>
   `rounded-2xl ${isLast ? (own ? 'rounded-br-[5px]' : 'rounded-bl-[5px]') : ''} ${own ? 'bg-own text-own-ink' : 'bg-surface text-ink'}`
 
 export function MessageBubble(props: Props) {
-  const { message, meId, members, isGroup, canDelete, isFirst, isLast, canAct, delivery, isFound, starred, onReact } = props
+  const { message, meId, members, isGroup, canDelete, isFirst, isLast, canAct, delivery, isFound, starred, pinned, canPin, onReact } = props
   const own = message.user.id === meId
   // Seul un message qui vient d'arriver s'anime, pas toute la discussion à l'ouverture.
   const [isFresh] = useState(() => Date.now() - Date.parse(message.created_at) < 4000)
@@ -61,13 +77,13 @@ export function MessageBubble(props: Props) {
   })
 
   const openMenu = (event: MouseEvent<HTMLButtonElement>) => {
-    setUpward(event.currentTarget.getBoundingClientRect().bottom > window.innerHeight - 380)
+    setUpward(event.currentTarget.getBoundingClientRect().bottom > window.innerHeight - 420)
     setOpen('menu')
   }
 
-  const menu = { message, own, canAct, canDelete, starred, onClose: close } as const
-  const { onReply, onEdit, onDelete, onForward } = props
-  const actions = { onReply, onEdit, onDelete, onForward, onReact }
+  const menu = { message, own, canAct, canDelete, starred, pinned, canPin, onClose: close } as const
+  const { onReply, onEdit, onDelete, onForward, onPin } = props
+  const actions = { onReply, onEdit, onDelete, onForward, onPin, onReact }
 
   const images = message.attachments.filter((file) => file.is_image)
   const voices = message.attachments.filter((file) => file.voice)
@@ -119,9 +135,15 @@ export function MessageBubble(props: Props) {
               {files.map((file) => (
                 <FileLink key={file.id} file={file} own={own} />
               ))}
+              {message.link_preview && <LinkCard preview={message.link_preview} own={own} />}
               <div className={`px-3.5 pb-2 ${voices.length > 0 ? '-mt-4' : 'pt-2'}`}>
-                {message.body && <Text body={message.body} />}
+                {message.poll ? (
+                  <PollCard message={message} poll={message.poll} members={members} meId={meId} own={own} canAct={canAct} />
+                ) : (
+                  message.body && <Text body={message.body} mentions={message.mentions} members={members} meId={meId} />
+                )}
                 <Meta own={own}>
+                  {message.expires_at && <Icon icon={faHourglassHalf} size={10} label={`Disparaît le ${formatExpiry(message.expires_at)}`} />}
                   {starred && <Icon icon={faStar} size={11} label="Important" className="text-coral" />}
                   {message.edited_at && <span>modifié</span>}
                   <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
@@ -328,20 +350,31 @@ function FileLink({ file, own }: { file: Attachment; own: boolean }) {
   )
 }
 
-/** Texte du message, avec les adresses web transformées en liens. */
-function Text({ body }: { body: string }) {
-  const parts = body.split(/(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]}'»])/g)
+type TextProps = { body: string; mentions?: Message['mentions']; members?: Member[]; meId?: number }
+
+/** Texte du message, avec ses liens et ses mentions. */
+function Text({ body, mentions = [], members = [], meId }: TextProps) {
   return (
     <p className="leading-snug break-words whitespace-pre-wrap [overflow-wrap:anywhere]">
-      {parts.map((part, index) =>
-        index % 2 === 1 ? (
-          <a key={index} href={part} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-            {part}
-          </a>
-        ) : (
-          part
-        ),
-      )}
+      {splitText(body, mentions).map((part, index) => {
+        if (part.type === 'text') return part.text
+        if (part.type === 'link') {
+          return (
+            <a key={index} href={part.text} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+              {part.text}
+            </a>
+          )
+        }
+        return (
+          <span
+            key={index}
+            title={members.find((member) => member.id === part.userId)?.name}
+            className={`rounded-md px-1 py-px font-semibold ${part.userId === meId ? 'bg-coral text-coral-ink' : 'bg-accent/15 text-accent'}`}
+          >
+            {part.text}
+          </span>
+        )
+      })}
     </p>
   )
 }

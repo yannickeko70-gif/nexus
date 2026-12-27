@@ -52,7 +52,13 @@ const SECTIONS: Section[] = [
   },
   { id: 'appearance', label: 'Apparence', summary: 'Thème clair ou sombre', icon: faPalette, guests: true, render: () => <Appearance /> },
   { id: 'privacy', label: 'Confidentialité', summary: 'Ce que les autres voient de toi', icon: faEye, render: (me) => <PrivacySettings me={me} /> },
-  { id: 'security', label: 'Sécurité', summary: 'Mot de passe et compte', icon: faShieldHalved, render: (me) => <SecuritySettings me={me} /> },
+  {
+    id: 'security',
+    label: 'Sécurité',
+    summary: 'Mot de passe, appareils et compte',
+    icon: faShieldHalved,
+    render: (me) => <SecuritySettings me={me} />,
+  },
 ]
 
 export function SettingsDialog({ onClose }: { onClose: () => void }) {

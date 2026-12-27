@@ -7,6 +7,7 @@ use App\Models\Attachment;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\Reaction;
+use App\Models\User;
 use App\Services\MessageService;
 use Closure;
 use Illuminate\Http\JsonResponse;
@@ -14,7 +15,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MessageController extends Controller
 {
@@ -141,7 +144,7 @@ class MessageController extends Controller
 
     public function star(Request $request, Message $message): Response
     {
-        Gate::authorize('forward', $message);
+        Gate::authorize('star', $message);
         $request->user()->starred()->syncWithoutDetaching([$message->id]);
 
         return response()->noContent();
@@ -152,6 +155,28 @@ class MessageController extends Controller
         $request->user()->starred()->detach($message->id);
 
         return response()->noContent();
+    }
+
+    /** L'auteur demande l'aperçu du lien juste après l'envoi. Les visiteurs de la démo n'y ont pas droit. */
+    public function preview(Request $request, Message $message): JsonResponse
+    {
+        Gate::authorize('update', $message);
+        abort_unless($request->user()->kind === User::MEMBER, 403);
+
+        return $this->respond($this->messages->addPreview($message));
+    }
+
+    public function previewImage(Message $message): StreamedResponse
+    {
+        Gate::authorize('view', $message->conversation);
+        $preview = $message->linkPreview;
+        abort_unless($preview?->image_path && Storage::exists($preview->image_path), 404);
+
+        return Storage::response($preview->image_path, headers: [
+            'Content-Type' => $preview->image_mime,
+            'Cache-Control' => 'private, max-age=86400',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function react(Request $request, Message $message): JsonResponse

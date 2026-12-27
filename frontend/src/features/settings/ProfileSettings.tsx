@@ -1,16 +1,20 @@
-import { faAt, faCamera, faCheck, faQuoteLeft, faUser } from '@fortawesome/free-solid-svg-icons'
+import { faAt, faCamera, faCheck, faQrcode, faQuoteLeft, faUser } from '@fortawesome/free-solid-svg-icons'
 import { useMutation } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Icon } from '../../components/Icon'
 import { PhotoButton } from '../../components/PhotoButton'
-import { Avatar, Button, Field, Notice } from '../../components/ui'
+import { ShareLink } from '../../components/ShareLink'
+import { Avatar, Button, Dialog, Field, Notice } from '../../components/ui'
 import { setAccount } from '../../hooks/useAuth'
 import { api } from '../../lib/api'
 import { keys, queryClient } from '../../lib/cache'
 import { fieldErrors, formError, submitForm } from '../../lib/forms'
+import { personLink } from '../../lib/invites'
 import type { Account } from '../../lib/types'
 import { notify } from '../../stores/ui'
 
 export function ProfileSettings({ me }: { me: Account }) {
+  const [sharing, setSharing] = useState(false)
   const saved = (account: Account) => {
     setAccount(account)
     // Mon nom et ma photo apparaissent aussi dans les conversations.
@@ -42,9 +46,22 @@ export function ProfileSettings({ me }: { me: Account }) {
         placeholder="Quelques mots sur toi"
         error={errors.bio}
       />
-      <Button type="submit" busy={profile.isPending}>
-        <Icon icon={faCheck} size={16} /> Enregistrer le profil
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" busy={profile.isPending}>
+          <Icon icon={faCheck} size={16} /> Enregistrer le profil
+        </Button>
+        {!me.is_guest && (
+          <Button variant="quiet" onClick={() => setSharing(true)}>
+            <Icon icon={faQrcode} size={16} /> Mon QR code
+          </Button>
+        )}
+      </div>
+      {sharing && (
+        <Dialog title="Mon QR code" onClose={() => setSharing(false)}>
+          <p className="mb-5 text-center text-muted">Fais-le scanner : on pourra t'écrire tout de suite.</p>
+          <ShareLink url={personLink(me.username)} title={`Écris à ${me.name} sur Nexus`} />
+        </Dialog>
+      )}
     </form>
   )
 }

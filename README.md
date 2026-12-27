@@ -11,6 +11,10 @@ Application de chat en temps réel : messages privés, groupes, messages vocaux,
 - **Notifications** même quand Nexus est fermé, avec mise en sourdine par conversation
 - **Appli installable** sur téléphone et ordinateur
 - **Groupes** de 100 personnes maximum, avec photo, description et administrateurs
+- **Vie de groupe** : sondages en direct, mentions `@pseudo`, message épinglé, invitation par lien ou QR code
+- **Messages éphémères**, effacés après 24 heures ou 7 jours
+- **Aperçu des liens** partagés, couleur et fond au choix pour chaque conversation
+- **Sécurité** : double authentification (application et codes de secours), appareils connectés à déconnecter à distance
 - **Médias partagés** : photos, fichiers et vocaux de chaque conversation au même endroit
 - **Confidentialité** : présence et confirmations de lecture masquables, suppression du compte
 - **Au doigt** : appui long pour les actions, glissement pour répondre

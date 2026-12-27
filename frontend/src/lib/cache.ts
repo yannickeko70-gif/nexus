@@ -96,6 +96,7 @@ export function addMessage(message: Message, meId: number) {
         last_message: message,
         last_message_at: message.created_at,
         unread_count: mine || message.type === 'system' ? item.unread_count : item.unread_count + 1,
+        mentioned: item.mentioned || (!mine && message.mentions.some((mention) => mention.id === meId)),
         members: message.type === 'system' ? item.members : withRead(item, message.user.id, message.id),
       }
     }),
@@ -107,12 +108,41 @@ export function updateMessage(message: Message) {
     keys.messages(message.conversation_id),
     (cache) => cache && { ...cache, pages: cache.pages.map((page) => replaceIn(page, message)) },
   )
-  patchConversations((list) => list.map((item) => (item.last_message?.id === message.id ? { ...item, last_message: message } : item)))
+  patchConversations((list) =>
+    list.map((item) =>
+      item.id === message.conversation_id
+        ? {
+            ...item,
+            last_message: item.last_message?.id === message.id ? message : item.last_message,
+            pinned_message: item.pinned_message?.id === message.id ? (message.deleted ? null : message) : item.pinned_message,
+          }
+        : item,
+    ),
+  )
   // Un message non lu vient peut-être d'être supprimé : le serveur recalcule le compteur.
   if (message.deleted) void refreshConversation(message.conversation_id)
   queryClient.setQueryData<Message[]>(keys.stars, (stars) =>
     stars?.flatMap((item) => (item.id !== message.id ? [item] : message.deleted ? [] : [message])),
   )
+}
+
+const isExpired = (message: Message | null) => !!message?.expires_at && Date.parse(message.expires_at) <= Date.now()
+
+/** Oublie les messages éphémères arrivés à leur terme. */
+export function dropExpired() {
+  for (const [key, cache] of queryClient.getQueriesData<MessageCache>({ queryKey: ['messages'] })) {
+    if (!cache?.pages.some((page) => page.data.some(isExpired))) continue
+    queryClient.setQueryData<MessageCache>(key, {
+      ...cache,
+      pages: cache.pages.map((page) => ({ ...page, data: page.data.filter((message) => !isExpired(message)) })),
+    })
+  }
+  queryClient.setQueryData<Message[]>(keys.stars, (stars) => (stars?.some(isExpired) ? stars.filter((message) => !isExpired(message)) : stars))
+  // Le serveur donne le nouveau dernier message, et les compteurs à jour.
+  queryClient
+    .getQueryData<Conversation[]>(keys.conversations)
+    ?.filter((item) => isExpired(item.last_message) || isExpired(item.pinned_message))
+    .forEach((item) => void refreshConversation(item.id))
 }
 
 const withRead = (conversation: Conversation, userId: number, messageId: number) =>
@@ -150,7 +180,7 @@ export function markRead(conversationId: number, userId: number, messageId: numb
         ? {
             ...item,
             members: withRead(item, userId, messageId),
-            unread_count: userId === meId && messageId >= (item.last_message?.id ?? 0) ? 0 : item.unread_count,
+            ...(userId === meId && messageId >= (item.last_message?.id ?? 0) ? { unread_count: 0, mentioned: false } : {}),
           }
         : item,
     ),

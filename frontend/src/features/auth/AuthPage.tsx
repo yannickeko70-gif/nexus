@@ -6,6 +6,7 @@ import { Button, Field, PasswordField, Notice } from '../../components/ui'
 import { setAccount } from '../../hooks/useAuth'
 import { api, ApiError } from '../../lib/api'
 import type { Account } from '../../lib/types'
+import { CodeStep } from './CodeStep'
 import { AuthLayout } from './AuthLayout'
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
@@ -13,14 +14,18 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const passwordChanged = useLocation().state?.passwordChanged === true
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState<string | null>(null)
+  const [needsCode, setNeedsCode] = useState(false)
   const [busy, setBusy] = useState<'form' | 'demo' | null>(null)
 
-  async function run(kind: 'form' | 'demo', request: () => Promise<Account>) {
+  async function run(kind: 'form' | 'demo', request: () => Promise<Account | { two_factor: true; id?: undefined }>) {
     setBusy(kind)
     setErrors({})
     setNotice(null)
     try {
-      setAccount(await request())
+      const result = await request()
+      if (result.id !== undefined) return setAccount(result)
+      setNeedsCode(true)
+      setBusy(null)
     } catch (error) {
       const failure = error as ApiError
       if (Object.keys(failure.fields ?? {}).length > 0) setErrors(failure.fields)
@@ -33,6 +38,19 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     event.preventDefault()
     const values = Object.fromEntries(new FormData(event.currentTarget))
     void run('form', () => api.post<Account>(isRegister ? '/register' : '/login', values))
+  }
+
+  if (needsCode) {
+    return (
+      <AuthLayout>
+        <CodeStep
+          onBack={(reason) => {
+            setNeedsCode(false)
+            setNotice(reason ?? null)
+          }}
+        />
+      </AuthLayout>
+    )
   }
 
   return (

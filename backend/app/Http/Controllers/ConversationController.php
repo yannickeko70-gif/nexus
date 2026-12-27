@@ -7,13 +7,17 @@ use App\Http\Resources\ConversationResource;
 use App\Http\Resources\MessageResource;
 use App\Models\Attachment;
 use App\Models\Conversation;
+use App\Models\Message;
 use App\Models\User;
 use App\Services\ConversationService;
+use App\Services\MessageService;
 use App\Support\AvatarResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -25,6 +29,11 @@ class ConversationController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
+        // Pas de tâche planifiée chez l'hébergeur : le ménage se fait au passage, au plus toutes les 10 minutes.
+        if (Cache::add('purge-expired', true, 600)) {
+            rescue(fn () => app(MessageService::class)->purgeExpired());
+        }
+
         return ConversationResource::collection($this->conversations->listFor($request->user())->get());
     }
 
@@ -120,16 +129,18 @@ class ConversationController extends Controller
         ]);
     }
 
-    /** Épingler, ou mettre en sourdine : réglages propres à chaque personne. */
+    /** Épingler, mettre en sourdine, changer les couleurs : réglages propres à chaque personne. */
     public function settings(Request $request, Conversation $conversation): ConversationResource
     {
         Gate::authorize('view', $conversation);
         $data = $request->validate([
             'pinned' => ['sometimes', 'boolean'],
             'mute' => ['sometimes', Rule::in(['off', '8h', '1w', 'always'])],
+            'theme' => ['sometimes', 'nullable', Rule::in(Conversation::THEMES)],
+            'wallpaper' => ['sometimes', 'nullable', Rule::in(Conversation::WALLPAPERS)],
         ]);
 
-        $changes = [];
+        $changes = Arr::only($data, ['theme', 'wallpaper']);
         if (isset($data['pinned'])) {
             $changes['pinned_at'] = $data['pinned'] ? now() : null;
         }
@@ -144,6 +155,31 @@ class ConversationController extends Controller
         if ($changes) {
             $conversation->members()->updateExistingPivot($request->user()->id, $changes);
         }
+
+        return new ConversationResource($this->conversations->findFor($request->user(), $conversation));
+    }
+
+    public function ttl(Request $request, Conversation $conversation): ConversationResource
+    {
+        Gate::authorize('organize', $conversation);
+        $data = $request->validate(['ttl' => ['present', 'nullable', 'integer', Rule::in(array_keys(Conversation::TTLS))]]);
+        $this->conversations->setTtl($conversation, $request->user(), $data['ttl'] === null ? null : (int) $data['ttl']);
+
+        return new ConversationResource($this->conversations->findFor($request->user(), $conversation));
+    }
+
+    public function pin(Request $request, Message $message): ConversationResource
+    {
+        Gate::authorize('pin', $message);
+        $this->conversations->pin($message->conversation, $request->user(), $message);
+
+        return new ConversationResource($this->conversations->findFor($request->user(), $message->conversation));
+    }
+
+    public function unpin(Request $request, Conversation $conversation): ConversationResource
+    {
+        Gate::authorize('organize', $conversation);
+        $this->conversations->pin($conversation, $request->user(), null);
 
         return new ConversationResource($this->conversations->findFor($request->user(), $conversation));
     }

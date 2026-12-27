@@ -200,7 +200,7 @@ export function MessageList({ conversation, me: account, jump, isAdmin, ...actio
   const seenBy = lastOwn ? others.filter((member) => (member.last_read_message_id ?? 0) >= lastOwn.id) : []
 
   return (
-    <div className="relative min-h-0 flex-1">
+    <div className="wallpaper relative min-h-0 flex-1" data-wallpaper={conversation.wallpaper}>
       <div ref={scroller} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain [overflow-anchor:none]" tabIndex={-1}>
         <div ref={content} className="mx-auto flex min-h-full max-w-4xl flex-col justify-end px-3 py-4 md:px-6">
           {hasNextPage && <div ref={sentinel} />}
@@ -252,6 +252,8 @@ export function MessageList({ conversation, me: account, jump, isAdmin, ...actio
                       isLast={!messages[index + 1] || !follows(message, messages[index + 1])}
                       canAct={conversation.write_block === null}
                       delivery={deliveryOf(message, conversation, meId)}
+                      pinned={conversation.pinned_message?.id === message.id}
+                      canPin={conversation.write_block === null && (isAdmin || conversation.type === 'direct')}
                       starred={starredIds.has(message.id)}
                       isFound={foundId === message.id}
                       onJump={jumpTo}

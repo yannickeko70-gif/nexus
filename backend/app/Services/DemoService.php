@@ -53,7 +53,7 @@ class DemoService
                 ['moi', 'Thomas, tu as toujours mon chargeur ?'],
                 ['thomas', 'Oui, je te le rends lundi, promis.'],
             ]);
-            $this->talk($people, 'Projet Hackathon', ['moi', 'lucas', 'ines', 'mei'], 190, 0, [
+            $team = $this->talk($people, 'Projet Hackathon', ['moi', 'lucas', 'ines', 'mei'], 190, 0, [
                 ['ines', 'J\'ai terminé les écrans de l\'inscription.'],
                 ['mei', 'Super ! L\'API renvoie déjà les bonnes données, on peut tout brancher.'],
                 ['lucas', 'Je m\'occupe du branchement cet après-midi.'],
@@ -61,6 +61,7 @@ class DemoService
                 ['ines', '18 h, ça marche pour moi.'],
                 ['mei', 'Pareil. Je réserve la salle 204.'],
             ]);
+            $this->decorate($team, $people);
             $this->talk($people, null, ['moi', 'awa'], 12, 2, [
                 ['awa', 'Salut ! Bienvenue sur Nexus.'],
                 ['moi', 'Merci ! Ça marche en direct ?'],
@@ -130,7 +131,7 @@ class DemoService
      * @param  array<int, string>  $names
      * @param  array<int, array{0: string, 1: string}>  $lines
      */
-    private function talk(Collection $people, ?string $group, array $names, int $minutesAgo, int $unread, array $lines): void
+    private function talk(Collection $people, ?string $group, array $names, int $minutesAgo, int $unread, array $lines): Conversation
     {
         $ids = collect($names)->map(fn (string $name) => $people[$name]->id);
         $conversation = Conversation::create([
@@ -158,5 +159,37 @@ class DemoService
                 'last_delivered_message_id' => $created->last()->id,
             ]);
         }
+
+        return $conversation;
+    }
+
+    /** Un sondage, une mention et un message épinglé, pour montrer ce qu'on peut faire dans un groupe. */
+    private function decorate(Conversation $team, Collection $people): void
+    {
+        $add = function (string $name, string $body, int $minutesAgo) use ($team, $people): Message {
+            $message = $team->messages()->make(['user_id' => $people[$name]->id, 'body' => $body]);
+            $message->created_at = now()->subMinutes($minutesAgo);
+            $message->save();
+
+            return $message;
+        };
+
+        $poll = $add('lucas', 'On mange quoi après la présentation ?', 95);
+        $options = $poll->poll()->create(['multiple' => false])->options()->createMany([['text' => 'Pizza'], ['text' => 'Thiéboudienne'], ['text' => 'Burger']]);
+        $options[0]->voters()->attach($people['lucas']->id);
+        $options[1]->voters()->attach([$people['ines']->id, $people['mei']->id]);
+
+        $guest = $people['moi'];
+        $mention = $add('ines', "@{$guest->username} il ne manque plus que ton vote !", 90);
+        $mention->mentions()->attach($guest->id, ['username' => $guest->username]);
+
+        $team->update([
+            'pinned_message_id' => $team->messages()->where('body', 'like', '%salle 204%')->value('id'),
+            'last_message_at' => $mention->created_at,
+        ]);
+        DB::table('conversation_user')->where('conversation_id', $team->id)->where('user_id', '!=', $guest->id)
+            ->update(['last_read_message_id' => $mention->id, 'last_delivered_message_id' => $mention->id]);
+        DB::table('conversation_user')->where('conversation_id', $team->id)->where('user_id', $guest->id)
+            ->update(['last_read_message_id' => $poll->id, 'last_delivered_message_id' => $mention->id]);
     }
 }

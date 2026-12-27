@@ -4,6 +4,8 @@ namespace App\Http\Resources;
 
 use App\Models\Attachment;
 use App\Models\Message;
+use App\Models\PollOption;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -33,6 +35,21 @@ class MessageResource extends JsonResource
                 'emoji' => $emoji,
                 'user_ids' => $group->pluck('user_id')->all(),
             ])->values()->all(),
+            'poll' => $this->poll ? [
+                'multiple' => $this->poll->multiple,
+                'closed' => $this->poll->closed_at !== null,
+                'options' => $this->poll->options->map(fn (PollOption $option) => [
+                    'id' => $option->id,
+                    'text' => $option->text,
+                    'user_ids' => $option->voters->pluck('id')->all(),
+                ])->all(),
+            ] : null,
+            'mentions' => $this->mentions->map(fn (User $user) => ['id' => $user->id, 'username' => $user->pivot->username])->all(),
+            'link_preview' => $this->linkPreview ? [
+                ...$this->linkPreview->only(['url', 'site', 'title', 'description']),
+                'image_url' => $this->linkPreview->image_path ? "/api/messages/{$this->id}/preview-image" : null,
+            ] : null,
+            'expires_at' => $this->expires_at?->toISOString(),
             'forwarded' => $this->forwarded,
             'edited_at' => $this->edited_at?->toISOString(),
             'deleted' => $this->isDeleted(),

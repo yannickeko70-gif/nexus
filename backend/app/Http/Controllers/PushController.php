@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PushSubscription;
 use App\Services\WebPush;
+use App\Support\Device;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -28,6 +29,7 @@ class PushController extends Controller
             'endpoint' => $data['endpoint'],
             'public_key' => $data['keys']['p256dh'],
             'auth_token' => $data['keys']['auth'],
+            'device' => $request->hasSession() ? Device::id($request->session()->getId()) : null,
         ]);
 
         return response()->noContent();

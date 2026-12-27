@@ -103,7 +103,7 @@ class PasswordController extends Controller
         }
 
         // Tous les appareils déjà connectés sont déconnectés.
-        $user->forceFill(['password' => $data['password'], 'remember_token' => Str::random(60)])->save();
+        $user->forceFill(['password' => $data['password'], 'remember_token' => null])->save();
         DB::table('sessions')->where('user_id', $user->id)->delete();
         $user->pushSubscriptions()->delete();
 

@@ -1,18 +1,21 @@
 import { faCircleCheck, faCircleExclamation, faCircleInfo } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from './components/Icon'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useMatch, useNavigate } from 'react-router-dom'
 import { Button, Logo } from './components/ui'
 import { AuthPage } from './features/auth/AuthPage'
 import { ForgotPasswordPage } from './features/auth/ForgotPasswordPage'
 import { ChatPage, EmptyChat } from './features/chat/ChatPage'
+import { GroupInvitePage, PersonInvitePage } from './features/invites/InvitePage'
 import { SettingsDialog } from './features/settings/SettingsDialog'
 import { NewConversationDialog } from './features/people/NewConversationDialog'
 import { Rail } from './features/sidebar/Rail'
 import { Sidebar } from './features/sidebar/Sidebar'
 import { useAccount, useMe } from './hooks/useAuth'
 import { useConversations } from './hooks/useChat'
+import { useExpiry } from './hooks/useExpiry'
 import { useRealtime } from './hooks/useRealtime'
+import { forgetInvite, pendingInvite } from './lib/invites'
 import { refreshPush } from './lib/push'
 import { openDialog, useUi } from './stores/ui'
 
@@ -49,14 +52,18 @@ function Session() {
 
   return me ? (
     <Routes>
+      <Route path="/i/:token" element={<GroupInvitePage />} />
+      <Route path="/u/:username" element={<PersonInvitePage />} />
       <Route element={<Shell />}>
         <Route index element={<EmptyChat />} />
         <Route path="/c/:id" element={<ChatPage />} />
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<Landing />} />
     </Routes>
   ) : (
     <Routes>
+      <Route path="/i/:token" element={<GroupInvitePage />} />
+      <Route path="/u/:username" element={<PersonInvitePage />} />
       <Route path="/connexion" element={<AuthPage key="login" mode="login" />} />
       <Route path="/mot-de-passe-oublie" element={<ForgotPasswordPage />} />
       <Route path="/inscription" element={<AuthPage key="register" mode="register" />} />
@@ -65,10 +72,18 @@ function Session() {
   )
 }
 
+/** Après la connexion : l'invitation ouverte juste avant, sinon l'accueil. */
+function Landing() {
+  const [path] = useState(pendingInvite)
+  useEffect(forgetInvite, [])
+  return <Navigate to={path ?? '/'} replace />
+}
+
 /** Sur mobile, un seul volet à la fois : la liste, ou la conversation. */
 function Shell() {
   const me = useMe()
   useRealtime(me.id, !me.hide_last_seen)
+  useExpiry()
   const inConversation = useMatch('/c/:id') !== null
   const { data: conversations = [] } = useConversations()
   // Les conversations en sourdine gardent leur compteur, mais ne réclament pas l'attention.

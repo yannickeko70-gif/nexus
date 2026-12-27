@@ -26,6 +26,8 @@ class UserController extends Controller
                 ->whereDoesntHave('blockers', fn ($query) => $query->whereKey($me->id))
                 ->whereDoesntHave('blocked', fn ($query) => $query->whereKey($me->id))
                 ->where(fn ($query) => $query->whereLike('name', $term)->orWhereLike('username', $term))
+                // Le pseudo exact d'abord : c'est ce que cherche un lien personnel.
+                ->orderByRaw('case when username = ? then 0 else 1 end', [mb_strtolower(ltrim($data['search'], '@'))])
                 ->orderBy('name')
                 ->limit(20)
                 ->get()

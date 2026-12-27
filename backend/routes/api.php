@@ -4,17 +4,23 @@ use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DemoController;
+use App\Http\Controllers\InviteController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\PollController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PushController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+
+Route::post('/login/code', [AuthController::class, 'code'])->middleware('throttle:two-factor');
+Route::get('/invites/{token}', [InviteController::class, 'show'])->middleware('throttle:invites');
 
 Route::post('/demo', [DemoController::class, 'start'])->middleware('throttle:demo');
 
@@ -32,6 +38,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/user', [ProfileController::class, 'destroy'])->middleware('throttle:login');
     Route::put('/user/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:login');
 
+    Route::get('/user/devices', [SecurityController::class, 'devices']);
+    Route::delete('/user/devices', [SecurityController::class, 'revokeOthers']);
+    Route::delete('/user/devices/{device}', [SecurityController::class, 'revoke']);
+    Route::post('/user/two-factor', [SecurityController::class, 'prepare'])->middleware('throttle:login');
+    Route::post('/user/two-factor/confirm', [SecurityController::class, 'confirm'])->middleware('throttle:two-factor');
+    Route::post('/user/two-factor/codes', [SecurityController::class, 'renewCodes'])->middleware('throttle:login');
+    Route::delete('/user/two-factor', [SecurityController::class, 'disable'])->middleware('throttle:login');
+
     Route::get('/users', [UserController::class, 'index'])->middleware('throttle:search');
     Route::get('/blocks', [UserController::class, 'blocked']);
     Route::post('/users/{user}/block', [UserController::class, 'block']);
@@ -48,6 +62,19 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/conversations/{conversation}/members', [MemberController::class, 'store']);
     Route::patch('/conversations/{conversation}/members/{user}', [MemberController::class, 'update'])->withoutScopedBindings();
     Route::delete('/conversations/{conversation}/members/{user}', [MemberController::class, 'destroy'])->withoutScopedBindings();
+
+    Route::put('/conversations/{conversation}/ttl', [ConversationController::class, 'ttl']);
+    Route::delete('/conversations/{conversation}/pin', [ConversationController::class, 'unpin']);
+    Route::post('/messages/{message}/pin', [ConversationController::class, 'pin']);
+    Route::post('/conversations/{conversation}/invite', [InviteController::class, 'store']);
+    Route::delete('/conversations/{conversation}/invite', [InviteController::class, 'destroy']);
+    Route::post('/invites/{token}/join', [InviteController::class, 'join'])->middleware('throttle:invites');
+
+    Route::post('/conversations/{conversation}/polls', [PollController::class, 'store'])->middleware('throttle:messages');
+    Route::put('/messages/{message}/vote', [PollController::class, 'vote'])->middleware('throttle:messages');
+    Route::post('/messages/{message}/close', [PollController::class, 'close']);
+    Route::post('/messages/{message}/preview', [MessageController::class, 'preview'])->middleware('throttle:previews');
+    Route::get('/messages/{message}/preview-image', [MessageController::class, 'previewImage']);
 
     Route::get('/conversations/{conversation}/messages', [MessageController::class, 'index']);
     Route::post('/conversations/{conversation}/messages', [MessageController::class, 'store'])->middleware('throttle:messages');

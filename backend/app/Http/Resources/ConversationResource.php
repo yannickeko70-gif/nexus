@@ -30,10 +30,16 @@ class ConversationResource extends JsonResource
                 'last_delivered_message_id' => $user->pivot->last_delivered_message_id,
             ])->all(),
             'last_message' => $this->lastMessage ? (new MessageResource($this->lastMessage))->resolve($request) : null,
+            'pinned_message' => $this->pinnedMessage && ! $this->pinnedMessage->isDeleted() ? (new MessageResource($this->pinnedMessage))->resolve($request) : null,
+            'message_ttl' => $this->message_ttl,
+            'invite_token' => $this->pivot->role === 'admin' ? $this->invite_token : null,
+            'theme' => $this->pivot->theme,
+            'wallpaper' => $this->pivot->wallpaper,
             'pinned' => $this->pivot->pinned_at !== null,
             'muted' => $this->pivot->muted_until !== null && Carbon::parse($this->pivot->muted_until)->isFuture(),
             'write_block' => $this->writeBlock($request->user()),
             'unread_count' => (int) $this->unread_count,
+            'mentioned' => (bool) $this->unread_mentions,
             'last_message_at' => $this->last_message_at->toISOString(),
         ];
     }

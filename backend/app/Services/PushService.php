@@ -28,9 +28,12 @@ class PushService
                 return;
             }
 
-            $payload = json_encode($this->content($message), JSON_UNESCAPED_UNICODE);
+            $mentioned = $message->mentions->modelKeys();
             $requests = $subscriptions->map(fn (PushSubscription $device) => [
-                $device, $push->prepare($device->endpoint, $device->public_key, $device->auth_token, $payload),
+                $device, $push->prepare($device->endpoint, $device->public_key, $device->auth_token, json_encode(
+                    $this->content($message, in_array($device->user_id, $mentioned, true)),
+                    JSON_UNESCAPED_UNICODE,
+                )),
             ]);
 
             $responses = Http::pool(fn (Pool $pool) => $requests->map(fn (array $request) => $pool
@@ -55,7 +58,11 @@ class PushService
         $recipients = $message->conversation->members()
             ->where('users.id', '!=', $message->user_id)
             ->where('users.kind', User::MEMBER)
-            ->where(fn ($query) => $query->whereNull('conversation_user.muted_until')->orWhere('conversation_user.muted_until', '<', now()))
+            // La sourdine n'arrête pas les mentions.
+            ->where(fn ($query) => $query
+                ->whereNull('conversation_user.muted_until')
+                ->orWhere('conversation_user.muted_until', '<', now())
+                ->orWhereIn('users.id', $message->mentions->modelKeys()))
             ->whereDoesntHave('blocked', fn ($query) => $query->whereKey($message->user_id))
             ->pluck('users.id');
 
@@ -63,12 +70,14 @@ class PushService
     }
 
     /** @return array<string, mixed> */
-    private function content(Message $message): array
+    private function content(Message $message, bool $mentioned): array
     {
         $conversation = $message->conversation;
 
+        $author = $message->user->name.($mentioned ? " t'a mentionné" : '');
+
         return [
-            'title' => $conversation->isGroup() ? "{$message->user->name} · {$conversation->name}" : $message->user->name,
+            'title' => $conversation->isGroup() ? "$author · {$conversation->name}" : $author,
             'body' => $this->preview($message),
             'conversation_id' => $conversation->id,
         ];
@@ -79,6 +88,7 @@ class PushService
         $files = $message->attachments;
 
         return match (true) {
+            $message->poll !== null => Str::limit("Sondage : {$message->body}", 180),
             $message->body !== null => Str::limit($message->body, 180),
             $files->contains(fn (Attachment $file) => $file->isVoice()) => 'Message vocal',
             $files->every(fn (Attachment $file) => $file->isImage()) => $files->count() > 1 ? "{$files->count()} photos" : 'Photo',

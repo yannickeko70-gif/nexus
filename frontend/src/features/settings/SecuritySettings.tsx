@@ -9,6 +9,8 @@ import { fieldErrors, formError, submitForm } from '../../lib/forms'
 import { disablePush } from '../../lib/push'
 import type { Account } from '../../lib/types'
 import { notify } from '../../stores/ui'
+import { Devices } from './Devices'
+import { TwoFactor } from './TwoFactor'
 
 export function SecuritySettings({ me }: { me: Account }) {
   const form = useRef<HTMLFormElement>(null)
@@ -45,6 +47,9 @@ export function SecuritySettings({ me }: { me: Account }) {
           <Icon icon={faKey} size={15} /> Changer le mot de passe
         </Button>
       </form>
+
+      <TwoFactor me={me} />
+      <Devices />
 
       <section className="border-t border-line pt-6">
         <h4 className="font-semibold">Supprimer mon compte</h4>

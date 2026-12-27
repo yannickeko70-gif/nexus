@@ -5,7 +5,10 @@ import {
   faCamera,
   faCheck,
   faChevronRight,
+  faHourglassHalf,
   faImages,
+  faPalette,
+  faQrcode,
   faPen,
   faUserGroup,
   faBell,
@@ -28,9 +31,12 @@ import { fieldErrors, formError, submitForm } from '../../lib/forms'
 import { api } from '../../lib/api'
 import { dropConversation, putConversation, refreshConversation } from '../../lib/cache'
 import { conversationTitle, firstName, otherMember } from '../../lib/format'
+import { TTLS, ttlLabel } from '../../lib/themes'
 import type { Conversation, Member, User } from '../../lib/types'
 import { usePresence } from '../../stores/presence'
 import { notify, notifyError } from '../../stores/ui'
+import { GroupInviteDialog } from '../invites/GroupInviteDialog'
+import { ChatStyleDialog } from './ChatStyleDialog'
 import { PeoplePicker } from '../people/PeoplePicker'
 
 export function DetailsPanel({
@@ -71,6 +77,14 @@ export function DetailsPanel({
 
   const settings = useMutation({
     mutationFn: (values: { pinned?: boolean; mute?: string }) => api.patch<Conversation>(`${url}/settings`, values),
+    onSuccess: putConversation,
+    onError: notifyError,
+  })
+  const canOrganize = conversation.write_block === null && (canManage || conversation.type === 'direct')
+  const [styling, setStyling] = useState(false)
+  const [inviting, setInviting] = useState(false)
+  const ttl = useMutation({
+    mutationFn: (value: number | null) => api.put<Conversation>(`${url}/ttl`, { ttl: value }),
     onSuccess: putConversation,
     onError: notifyError,
   })
@@ -120,6 +134,31 @@ export function DetailsPanel({
             <span className="flex-1 font-medium">Médias partagés</span>
             <Icon icon={faChevronRight} size={13} className="text-muted" />
           </button>
+          <button type="button" onClick={() => setStyling(true)} className="flex min-h-13 w-full items-center gap-3 px-3.5 text-left hover:bg-sunken">
+            <Icon icon={faPalette} size={16} className="text-muted" />
+            <span className="flex-1 font-medium">Couleur et fond</span>
+            <span data-chat-theme={conversation.theme} className="tile size-5 bg-brand" />
+          </button>
+          <label className="flex items-center gap-3 px-3.5 py-3">
+            <Icon icon={faHourglassHalf} size={16} className="text-muted" />
+            <span className="min-w-0 flex-1 font-medium">Messages éphémères</span>
+            {canOrganize ? (
+              <select
+                value={conversation.message_ttl ?? ''}
+                disabled={ttl.isPending}
+                onChange={(event) => ttl.mutate(event.target.value ? Number(event.target.value) : null)}
+                className="w-28 shrink-0 rounded-lg border border-line bg-surface px-2 py-1.5 text-sm"
+              >
+                {TTLS.map(({ value, label }) => (
+                  <option key={label} value={value ?? ''}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="text-sm text-muted">{ttlLabel(conversation.message_ttl)}</span>
+            )}
+          </label>
           <div className="flex items-center gap-3 px-3.5 py-3">
             <Icon icon={faThumbtack} size={16} className="text-muted" />
             <span className="flex-1 font-medium">Épingler en haut</span>
@@ -158,9 +197,16 @@ export function DetailsPanel({
           <section>
             <h3 className="mb-2 font-semibold">{conversation.members.length} membres</h3>
             {canManage && (
-              <Button variant="quiet" className="mb-3 w-full" onClick={() => setAdding(true)}>
-                <Icon icon={faUserPlus} size={18} aria-hidden="true" /> Ajouter des membres
-              </Button>
+              <div className="mb-3 space-y-2">
+                <Button variant="quiet" className="w-full" onClick={() => setAdding(true)}>
+                  <Icon icon={faUserPlus} size={17} /> Ajouter des membres
+                </Button>
+                {!me.is_guest && (
+                  <Button variant="quiet" className="w-full" onClick={() => setInviting(true)}>
+                    <Icon icon={faQrcode} size={17} /> Lien et QR code d'invitation
+                  </Button>
+                )}
+              </div>
             )}
             <ul className="space-y-1">
               {conversation.members.map((member) => (
@@ -206,6 +252,8 @@ export function DetailsPanel({
         )}
       </div>
 
+      {styling && <ChatStyleDialog conversation={conversation} onClose={() => setStyling(false)} />}
+      {inviting && <GroupInviteDialog conversation={conversation} onClose={() => setInviting(false)} />}
       {editing && <EditGroupDialog conversation={conversation} meId={me.id} onClose={() => setEditing(false)} />}
       {adding && <AddMembersDialog conversation={conversation} onClose={() => setAdding(false)} />}
       {blocking && other && (
@@ -223,7 +271,7 @@ export function DetailsPanel({
           text={
             leaving
               ? "Tu n'auras plus accès aux messages. Un administrateur devra t'ajouter de nouveau pour que tu reviennes."
-              : "Cette personne n'aura plus accès aux messages du groupe."
+              : `Cette personne n'aura plus accès aux messages du groupe.${conversation.invite_token ? " Le lien d'invitation sera changé pour qu'elle ne puisse pas revenir avec." : ''}`
           }
           action={leaving ? 'Quitter' : 'Retirer'}
           onConfirm={() => remove.mutate(toRemove)}

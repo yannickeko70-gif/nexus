@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
 /** Un appareil qui accepte de recevoir les notifications. */
-#[Fillable(['user_id', 'endpoint', 'endpoint_hash', 'public_key', 'auth_token'])]
+#[Fillable(['user_id', 'endpoint', 'endpoint_hash', 'public_key', 'auth_token', 'device'])]
 class PushSubscription extends Model
 {
     /**

@@ -1,4 +1,4 @@
-import { faArrowLeft, faBellSlash, faCircleInfo, faFileArrowUp, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
+import { faArrowLeft, faBellSlash, faCircleInfo, faFileArrowUp, faHourglassHalf, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from '../../components/Icon'
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
@@ -7,8 +7,9 @@ import { useMe } from '../../hooks/useAuth'
 import { useConversations } from '../../hooks/useChat'
 import { useTyping } from '../../hooks/useRealtime'
 import { api } from '../../lib/api'
-import { updateMessage } from '../../lib/cache'
+import { putConversation, updateMessage } from '../../lib/cache'
 import { conversationTitle, formatLastSeen, otherMember } from '../../lib/format'
+import { ttlLabel } from '../../lib/themes'
 import type { Conversation, Message } from '../../lib/types'
 import { usePresence } from '../../stores/presence'
 import { notifyError } from '../../stores/ui'
@@ -17,6 +18,7 @@ import { DetailsPanel } from './DetailsPanel'
 import { ForwardDialog } from './ForwardDialog'
 import { MediaPanel } from './MediaPanel'
 import { MessageList } from './MessageList'
+import { PinnedBar } from './PinnedBar'
 import { SearchPanel } from './SearchPanel'
 import { WriteBlocked } from './WriteBlocked'
 
@@ -87,6 +89,18 @@ function Chat({ conversation }: { conversation: Conversation }) {
     }
   }
 
+  const pin = async (message: Message, pinned: boolean) => {
+    try {
+      putConversation(
+        pinned
+          ? await api.delete<Conversation>(`/conversations/${conversation.id}/pin`)
+          : await api.post<Conversation>(`/messages/${message.id}/pin`),
+      )
+    } catch (error) {
+      notifyError(error)
+    }
+  }
+
   const onDrag = (event: DragEvent) => {
     if (!event.dataTransfer.types.includes('Files')) return
     event.preventDefault()
@@ -97,6 +111,7 @@ function Chat({ conversation }: { conversation: Conversation }) {
     <div className="flex h-full">
       <section
         aria-label={conversationTitle(conversation, me.id)}
+        data-chat-theme={conversation.theme}
         className="relative flex min-w-0 flex-1 flex-col"
         onDragEnter={onDrag}
         onDragOver={onDrag}
@@ -108,6 +123,13 @@ function Chat({ conversation }: { conversation: Conversation }) {
         }}
       >
         <Header conversation={conversation} meId={me.id} panel={panel} onToggle={togglePanel} />
+        {conversation.pinned_message && (
+          <PinnedBar
+            message={conversation.pinned_message}
+            canUnpin={conversation.write_block === null && (isAdmin || conversation.type === 'direct')}
+            onUnpin={() => pin(conversation.pinned_message!, true)}
+          />
+        )}
         <MessageList
           conversation={conversation}
           me={me}
@@ -118,11 +140,12 @@ function Chat({ conversation }: { conversation: Conversation }) {
           onDelete={setToDelete}
           onForward={setToForward}
           onReact={react}
+          onPin={pin}
         />
         {conversation.write_block ? (
           <WriteBlocked conversation={conversation} meId={me.id} />
         ) : (
-          <Composer ref={composer} conversationId={conversation.id} me={me} mode={mode} onModeChange={setMode} onTyping={signalTyping} />
+          <Composer ref={composer} conversation={conversation} me={me} mode={mode} onModeChange={setMode} onTyping={signalTyping} />
         )}
         {dragging && (
           <div className="pointer-events-none absolute inset-3 z-20 grid place-items-center rounded-2xl border-2 border-dashed border-accent bg-surface/95">
@@ -194,6 +217,9 @@ function Header({ conversation, meId, panel, onToggle }: HeaderProps) {
         <span className="min-w-0">
           <span className="flex items-center gap-2 text-lg leading-tight font-bold tracking-tight">
             <span className="truncate">{conversationTitle(conversation, meId)}</span>
+            {conversation.message_ttl && (
+              <Icon icon={faHourglassHalf} size={13} label={`Messages éphémères : ${ttlLabel(conversation.message_ttl)}`} className="text-muted" />
+            )}
             {conversation.muted && <Icon icon={faBellSlash} size={13} label="En sourdine" className="text-muted" />}
           </span>
           <span className={`block truncate text-sm ${status === 'En ligne' ? 'font-medium text-accent' : 'text-muted'}`}>{status}</span>

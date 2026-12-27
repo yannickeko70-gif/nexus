@@ -7,9 +7,11 @@ use App\Events\MessageUpdated;
 use App\Http\Resources\MessageResource;
 use App\Models\Attachment;
 use App\Models\Conversation;
+use App\Models\LinkPreview;
 use App\Models\Message;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -17,10 +19,37 @@ use Throwable;
 
 class MessageService
 {
-    public function __construct(private PushService $push) {}
+    public function __construct(private PushService $push, private LinkPreviewService $previews) {}
+
+    /** Va chercher l'aperçu du lien, après l'envoi : un site lent ne doit pas retarder le message. */
+    public function addPreview(Message $message): Message
+    {
+        if (! $message->linkPreview()->exists() && $this->previews->create($message)) {
+            $this->updated($message);
+        }
+
+        return $message;
+    }
+
+    /** Efface pour de bon les messages éphémères arrivés à leur terme, et leurs fichiers. */
+    public function purgeExpired(): void
+    {
+        $ids = Message::withoutGlobalScope(Message::ALIVE)->where('expires_at', '<=', now())->limit(200)->pluck('id');
+        if ($ids->isEmpty()) {
+            return;
+        }
+
+        $paths = [
+            ...Attachment::whereIn('message_id', $ids)->pluck('path'),
+            ...LinkPreview::whereIn('message_id', $ids)->whereNotNull('image_path')->pluck('image_path'),
+        ];
+        Conversation::whereIn('pinned_message_id', $ids)->update(['pinned_message_id' => null]);
+        Message::withoutGlobalScope(Message::ALIVE)->whereKey($ids)->delete();
+        Storage::delete($paths);
+    }
 
     /**
-     * @param  array{body?: ?string, client_id?: ?string, reply_to_id?: ?int, voice?: ?array{duration: int, waveform?: array<int, int>}}  $data
+     * @param  array{body?: ?string, client_id?: ?string, reply_to_id?: ?int, poll?: array{options: array<int, string>, multiple: bool}, voice?: ?array{duration: int, waveform?: array<int, int>}}  $data
      * @param  array<int, UploadedFile>  $files
      */
     public function send(Conversation $conversation, User $author, array $data, array $files = []): Message
@@ -38,7 +67,13 @@ class MessageService
                     'body' => $data['body'] ?? null,
                     'client_id' => $data['client_id'] ?? null,
                     'reply_to_id' => $data['reply_to_id'] ?? null,
+                    'expires_at' => $this->expiry($conversation),
                 ]);
+
+                if (isset($data['poll'])) {
+                    $poll = $message->poll()->create(['multiple' => $data['poll']['multiple']]);
+                    $poll->options()->createMany(array_map(fn (string $text) => ['text' => $text], $data['poll']['options']));
+                }
 
                 foreach ($files as $file) {
                     $paths[] = $path = $file->store("attachments/{$conversation->id}");
@@ -59,6 +94,7 @@ class MessageService
                     ]);
                 }
 
+                $this->syncMentions($conversation, $message);
                 $this->touch($conversation, $message);
 
                 return $message;
@@ -82,7 +118,12 @@ class MessageService
 
         try {
             $message = DB::transaction(function () use ($source, $conversation, $author, &$paths) {
-                $message = $conversation->messages()->create(['user_id' => $author->id, 'body' => $source->body, 'forwarded' => true]);
+                $message = $conversation->messages()->create([
+                    'user_id' => $author->id,
+                    'body' => $source->body,
+                    'forwarded' => true,
+                    'expires_at' => $this->expiry($conversation),
+                ]);
 
                 foreach ($source->attachments as $file) {
                     // Une vraie copie : supprimer l'original ne doit pas casser le message transféré.
@@ -138,7 +179,12 @@ class MessageService
     public function edit(Message $message, ?string $body): Message
     {
         if ($message->body !== $body) {
+            $keepsLink = LinkPreviewService::firstUrl($message->body) === LinkPreviewService::firstUrl($body);
             $message->update(['body' => $body, 'edited_at' => now()]);
+            $this->syncMentions($message->conversation, $message);
+            if (! $keepsLink) {
+                $this->previews->forget($message);
+            }
             $this->updated($message);
         }
 
@@ -148,11 +194,15 @@ class MessageService
     public function delete(Message $message): Message
     {
         $paths = $message->attachments()->pluck('path')->all();
+        $this->previews->forget($message);
 
         DB::transaction(function () use ($message) {
             $message->update(['body' => null, 'deleted_at' => now()]);
             $message->attachments()->delete();
             $message->reactions()->delete();
+            $message->poll()->delete();
+            $message->mentions()->detach();
+            Conversation::where('pinned_message_id', $message->id)->update(['pinned_message_id' => null]);
             DB::table('stars')->where('message_id', $message->id)->delete();
         });
 
@@ -184,14 +234,32 @@ class MessageService
         }
     }
 
+    private function expiry(Conversation $conversation): ?Carbon
+    {
+        return $conversation->message_ttl ? now()->addSeconds($conversation->message_ttl) : null;
+    }
+
+    /** Retrouve les membres cités dans le texte. Une mention n'a de sens que dans un groupe. */
+    private function syncMentions(Conversation $conversation, Message $message): void
+    {
+        $names = $conversation->isGroup() && preg_match_all('/(?<![\w@.])@([a-z0-9_.]{3,31})/i', (string) $message->body, $matches)
+            ? collect($matches[1])->map(fn (string $name) => mb_strtolower($name))
+            : collect();
+        // « @lucas. » : le point peut finir la phrase, ou faire partie du pseudo.
+        $names = $names->merge($names->map(fn (string $name) => rtrim($name, '.')))->unique();
+        $members = $names->isEmpty() ? collect() : $conversation->members()->whereIn('username', $names)->get();
+
+        $message->mentions()->sync($members->mapWithKeys(fn (User $user) => [$user->id => ['username' => $user->username]]));
+    }
+
     private function alreadySent(User $author, ?string $clientId): ?Message
     {
         return $clientId
-            ? Message::where('user_id', $author->id)->where('client_id', $clientId)->first()
+            ? Message::withoutGlobalScope(Message::ALIVE)->where('user_id', $author->id)->where('client_id', $clientId)->first()
             : null;
     }
 
-    private function updated(Message $message): void
+    public function updated(Message $message): void
     {
         $this->announce(new MessageUpdated($message->conversation->memberIds(), $this->payload($message)));
     }

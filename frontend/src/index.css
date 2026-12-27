@@ -199,3 +199,111 @@
     touch-action: pan-y;
   }
 }
+
+/* Couleur d'une conversation. Les coches « lu » gardent leur bleu : elles doivent rester reconnaissables partout. */
+[data-chat-theme='coral'] {
+  --brand: #d4481a;
+  --brand-deep: #b83b12;
+  --accent: #c2410c;
+  --own: #ffe1d3;
+  --own-muted: #85523d;
+}
+[data-chat-theme='amber'] {
+  --brand: #a86200;
+  --brand-deep: #8d5200;
+  --accent: #935600;
+  --own: #ffeabf;
+  --own-muted: #735620;
+}
+[data-chat-theme='forest'] {
+  --brand: #117a4b;
+  --brand-deep: #0c653d;
+  --accent: #0f7045;
+  --own: #d3f2e1;
+  --own-muted: #3f6853;
+}
+[data-chat-theme='violet'] {
+  --brand: #7c3aed;
+  --brand-deep: #6a28d9;
+  --accent: #7030dd;
+  --own: #ebe0ff;
+  --own-muted: #675387;
+}
+[data-chat-theme='rose'] {
+  --brand: #cf2670;
+  --brand-deep: #b41d5f;
+  --accent: #bf1f66;
+  --own: #ffdfec;
+  --own-muted: #844a63;
+}
+[data-chat-theme='graphite'] {
+  --brand: #3f4459;
+  --brand-deep: #2f3345;
+  --accent: #454a61;
+  --own: #dfe1ea;
+  --own-muted: #575b6e;
+}
+
+[data-theme='dark'] {
+  [data-chat-theme='coral'] {
+    --accent: #ffa07a;
+    --own: #6b2d16;
+    --own-muted: #f0bda8;
+  }
+  [data-chat-theme='amber'] {
+    --accent: #ffc566;
+    --own: #5c3d0c;
+    --own-muted: #e8cc98;
+  }
+  [data-chat-theme='forest'] {
+    --accent: #6fdca8;
+    --own: #14503a;
+    --own-muted: #a5dcc3;
+  }
+  [data-chat-theme='violet'] {
+    --accent: #c3a6ff;
+    --own: #4a2b86;
+    --own-muted: #d0bdf3;
+  }
+  [data-chat-theme='rose'] {
+    --accent: #ff9cc3;
+    --own: #6d2345;
+    --own-muted: #f3b9d1;
+  }
+  [data-chat-theme='graphite'] {
+    --brand: #596080;
+    --brand-deep: #6a7295;
+    --accent: #bcc2dc;
+    --own: #3a3f55;
+    --own-muted: #bfc4d9;
+  }
+}
+
+/* Fonds : toujours discrets, pour que le texte reste la chose la plus visible. */
+.wallpaper[data-wallpaper='dots'] {
+  background-image: radial-gradient(color-mix(in srgb, var(--accent) 24%, transparent) 1.3px, transparent 1.6px);
+  background-size: 20px 20px;
+}
+.wallpaper[data-wallpaper='grid'] {
+  --stroke: color-mix(in srgb, var(--accent) 10%, transparent);
+  background-image: linear-gradient(var(--stroke) 1px, transparent 1px), linear-gradient(90deg, var(--stroke) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+.wallpaper[data-wallpaper='waves'] {
+  --stroke: color-mix(in srgb, var(--accent) 14%, transparent);
+  background-image: radial-gradient(
+    circle at 50% 100%,
+    transparent 13px,
+    var(--stroke) 14px,
+    transparent 15.5px,
+    transparent 19px,
+    var(--stroke) 20px,
+    transparent 21.5px
+  );
+  background-size: 42px 22px;
+}
+.wallpaper[data-wallpaper='glow'] {
+  background-image:
+    radial-gradient(70% 55% at 100% 0%, color-mix(in srgb, var(--accent) 26%, transparent), transparent),
+    radial-gradient(65% 55% at 0% 100%, color-mix(in srgb, #ff9466 20%, transparent), transparent);
+}

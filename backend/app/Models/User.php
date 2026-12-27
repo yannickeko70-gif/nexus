@@ -12,7 +12,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'username', 'email', 'password', 'bio', 'avatar_path', 'last_seen_at', 'kind', 'hide_last_seen', 'hide_read'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -26,7 +26,8 @@ class User extends Authenticatable
     /** Contact fictif de la démo : personne ne peut s'y connecter. */
     public const BOT = 'bot';
 
-    protected $attributes = ['kind' => self::MEMBER, 'hide_last_seen' => false, 'hide_read' => false, 'bio' => null, 'avatar_path' => null, 'last_seen_at' => null];
+    protected $attributes = ['kind' => self::MEMBER, 'hide_last_seen' => false, 'hide_read' => false, 'bio' => null, 'avatar_path' => null, 'last_seen_at' => null,
+        'two_factor_secret' => null, 'two_factor_confirmed_at' => null, 'two_factor_recovery' => null, 'two_factor_last_step' => null];
 
     /**
      * Get the attributes that should be cast.
@@ -41,6 +42,10 @@ class User extends Authenticatable
             'password' => 'hashed',
             'hide_last_seen' => 'boolean',
             'hide_read' => 'boolean',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_confirmed_at' => 'datetime',
+            'two_factor_recovery' => 'array',
+            'two_factor_last_step' => 'integer',
         ];
     }
 
@@ -70,6 +75,11 @@ class User extends Authenticatable
     public function starred(): BelongsToMany
     {
         return $this->belongsToMany(Message::class, 'stars')->withTimestamps();
+    }
+
+    public function hasTwoFactor(): bool
+    {
+        return $this->two_factor_confirmed_at !== null;
     }
 
     public function hasBlocked(self $other): bool
