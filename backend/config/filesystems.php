@@ -49,7 +49,8 @@ return [
 
         // Supabase Storage, ou tout autre stockage compatible S3.
         's3' => [
-            'driver' => 's3',
+            // Le pilote S3 de Laravel, sans ce que Supabase ne gère pas (voir AppServiceProvider).
+            'driver' => 'supabase',
             'key' => env('STORAGE_KEY'),
             'secret' => env('STORAGE_SECRET'),
             'region' => env('STORAGE_REGION'),

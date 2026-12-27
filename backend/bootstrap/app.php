@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Middleware\TrackLastSeen;
+use App\Support\StorageError;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use League\Flysystem\FilesystemException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -27,6 +29,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('api', TrackLastSeen::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Panne du stockage : on affiche le motif (sans secret) au lieu d'une erreur 500 muette.
+        $exceptions->render(fn (FilesystemException $error) => response()->json([
+            'message' => "Le stockage des fichiers a refusé l'opération (".StorageError::code($error).').',
+        ], 503));
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api', 'api/*') || $request->expectsJson(),
         );

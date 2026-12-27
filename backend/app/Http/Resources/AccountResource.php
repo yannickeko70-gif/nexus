@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\User;
+use App\Services\WebPush;
 use Illuminate\Http\Request;
 
 /** Le compte vu par son propriétaire. */
@@ -15,7 +16,7 @@ class AccountResource extends UserResource
             ...parent::toArray($request),
             'email' => $this->email,
             'is_guest' => $this->kind === User::GUEST,
-            'push_key' => $this->kind === User::MEMBER ? config('services.webpush.public_key') : null,
+            'push_key' => $this->kind === User::MEMBER ? WebPush::fromConfig()?->publicKey() : null,
             'realtime' => $this->realtime(),
         ];
     }

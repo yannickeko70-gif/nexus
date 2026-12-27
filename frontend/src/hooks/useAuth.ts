@@ -4,8 +4,6 @@ import { keys, queryClient } from '../lib/cache'
 import { configureEcho, disconnectEcho } from '../lib/echo'
 import { disablePush } from '../lib/push'
 import type { Account } from '../lib/types'
-import { useOutbox } from '../stores/outbox'
-import { useUi } from '../stores/ui'
 
 const remember = (account: Account) => {
   configureEcho(account.realtime)
@@ -35,18 +33,20 @@ export function useMe(): Account {
 
 export const setAccount = (account: Account) => queryClient.setQueryData(keys.me, remember(account))
 
-/** Efface tout ce qui appartient au compte, pour que le suivant ne voie rien du précédent. */
-export function clearSession() {
+/** Retour à la connexion. La page est rechargée : rien du compte précédent ne reste en mémoire. */
+export function leave() {
   disconnectEcho()
-  useOutbox.setState({ items: [] })
-  useUi.setState({ dialog: null })
-  queryClient.setQueryData(keys.me, null)
-  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== keys.me[0] })
+  window.location.replace('/connexion')
 }
 
 export async function logout() {
-  // Cet appareil ne doit plus recevoir les messages de ce compte.
-  await disablePush()
-  await api.post('/logout')
-  clearSession()
+  // Cet appareil ne doit plus recevoir les messages de ce compte. On n'attend pas plus de 3 secondes.
+  await Promise.race([disablePush(), new Promise((resolve) => setTimeout(resolve, 3000))])
+  try {
+    await api.post('/logout')
+  } catch (error) {
+    // 401 : la session était déjà fermée.
+    if (!(error instanceof ApiError && error.status === 401)) throw error
+  }
+  leave()
 }

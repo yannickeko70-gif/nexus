@@ -69,7 +69,10 @@ async function request<T>(method: string, path: string, body?: unknown, isRetry 
     const fields = Object.fromEntries(Object.entries(errors).map(([key, messages]) => [key, messages[0]]))
     throw new ApiError(
       response.status,
-      Object.values(fields)[0] ?? MESSAGES[response.status] ?? 'Le serveur a rencontré un problème. Réessaie dans un instant.',
+      Object.values(fields)[0] ??
+        (response.status === 503 ? data?.message : undefined) ??
+        MESSAGES[response.status] ??
+        'Le serveur a rencontré un problème. Réessaie dans un instant.',
       fields,
     )
   }

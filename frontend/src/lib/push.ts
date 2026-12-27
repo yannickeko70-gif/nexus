@@ -41,7 +41,11 @@ async function subscribe(publicKey: string) {
     await subscription.unsubscribe()
     subscription = null
   }
-  subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
+  try {
+    subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
+  } catch {
+    throw new Error("Les notifications n'ont pas pu être activées. Ferme Nexus, rouvre-le, puis réessaie.")
+  }
   await api.post('/push', subscription.toJSON())
 }
 

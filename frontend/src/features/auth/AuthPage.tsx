@@ -1,6 +1,6 @@
-import { faCirclePlay } from '@fortawesome/free-solid-svg-icons'
+import { faCircleCheck, faCirclePlay } from '@fortawesome/free-solid-svg-icons'
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { Button, Field, PasswordField } from '../../components/ui'
 import { setAccount } from '../../hooks/useAuth'
@@ -10,6 +10,7 @@ import { AuthLayout, Notice } from './AuthLayout'
 
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const isRegister = mode === 'register'
+  const passwordChanged = useLocation().state?.passwordChanged === true
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState<'form' | 'demo' | null>(null)
@@ -38,6 +39,11 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     <AuthLayout>
       <form onSubmit={submit} className="space-y-5" noValidate>
         <h1 className="text-3xl">{isRegister ? 'Créer un compte' : 'Se connecter'}</h1>
+        {passwordChanged && !notice && (
+          <p role="status" className="flex items-start gap-2.5 rounded-xl bg-accent/10 px-3.5 py-2.5">
+            <Icon icon={faCircleCheck} className="mt-0.5 text-accent" /> Ton mot de passe est modifié. Connecte-toi avec le nouveau.
+          </p>
+        )}
         {notice && <Notice>{notice}</Notice>}
 
         {isRegister && (

@@ -64,6 +64,8 @@ export function useRecorder() {
     const format = FORMATS.find((item) => MediaRecorder.isTypeSupported(item.type))
     const recorder = new MediaRecorder(stream, { mimeType: format?.type, audioBitsPerSecond: 32_000 })
     const audio = new AudioContext()
+    // Sur iPhone, l'analyse du son démarre en pause.
+    void audio.resume()
     const analyser = audio.createAnalyser()
     analyser.fftSize = 1024
     audio.createMediaStreamSource(stream).connect(analyser)

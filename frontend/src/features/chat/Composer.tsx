@@ -106,7 +106,7 @@ export function Composer({ ref, conversationId, me, mode, onModeChange, onTyping
       return false
     })
     setPreparing((count) => count + 1)
-    const ready = await Promise.all(accepted.map(shrinkImage))
+    const ready = await Promise.all(accepted.map((file) => shrinkImage(file)))
     setPreparing((count) => count - 1)
 
     // Une photo réduite a pu en rejoindre d'autres entre-temps : on repart de la liste la plus récente.

@@ -1,18 +1,16 @@
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { Button, Field, PasswordField } from '../../components/ui'
-import { setAccount } from '../../hooks/useAuth'
 import { api, ApiError } from '../../lib/api'
-import type { Account } from '../../lib/types'
-import { notify } from '../../stores/ui'
 import { AuthLayout, Notice } from './AuthLayout'
 
 const RESEND_DELAY = 60
 
 /** Trois étapes : adresse e-mail, code reçu, nouveau mot de passe. */
 export function ForgotPasswordPage() {
+  const navigate = useNavigate()
   const [step, setStep] = useState<'email' | 'code' | 'password'>('email')
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
@@ -57,9 +55,8 @@ export function ForgotPasswordPage() {
 
   const save = () =>
     run(async () => {
-      const account = await api.post<Account>('/password/reset', { email, token, password })
-      notify('Mot de passe modifié')
-      setAccount(account)
+      await api.post('/password/reset', { email, token, password })
+      navigate('/connexion', { replace: true, state: { passwordChanged: true } })
     })
 
   const onSubmit = (action: () => void) => (event: FormEvent) => {
@@ -137,7 +134,9 @@ export function ForgotPasswordPage() {
       {step === 'password' && (
         <form onSubmit={onSubmit(save)} className="space-y-5" noValidate>
           <h1 className="text-3xl">Nouveau mot de passe</h1>
-          <p className="text-muted">Il s'affiche pour que tu puisses le vérifier. Tes autres appareils seront déconnectés.</p>
+          <p className="text-muted">
+            Il s'affiche pour que tu puisses le vérifier. Tous tes appareils seront déconnectés, puis tu te connecteras avec lui.
+          </p>
           {general && <Notice>{general}</Notice>}
           <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
           <PasswordField

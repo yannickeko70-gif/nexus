@@ -9,6 +9,9 @@ use App\Models\PushSubscription;
 use App\Models\User;
 use App\Services\ConversationService;
 use App\Services\WebPush;
+use Aws\Command as AwsCommand;
+use Aws\Exception\AwsException;
+use Aws\MockHandler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as OutgoingRequest;
 use Illuminate\Http\UploadedFile;
@@ -144,7 +147,8 @@ class NexusTest extends TestCase
         $this->postJson('/api/password/verify', ['email' => $email, 'code' => $code])->assertUnprocessable();
 
         $this->postJson('/api/password/reset', ['email' => $this->lucas->email, 'token' => $token, 'password' => 'nouveau-mdp'])->assertUnprocessable();
-        $this->postJson('/api/password/reset', ['email' => $email, 'token' => $token, 'password' => 'nouveau-mdp'])->assertOk()->assertJsonPath('id', $this->awa->id);
+        $this->postJson('/api/password/reset', ['email' => $email, 'token' => $token, 'password' => 'nouveau-mdp'])->assertNoContent();
+        $this->getJson('/api/user')->assertUnauthorized();
         $this->postJson('/api/password/reset', ['email' => $email, 'token' => $token, 'password' => 'encore-un-mdp'])->assertUnprocessable();
         $this->assertTrue(password_verify('nouveau-mdp', $this->awa->fresh()->password));
     }
@@ -204,6 +208,28 @@ class NexusTest extends TestCase
             'DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN',
             WebPush::encode($push->encrypt('When I grow up, I want to be a watermelon', WebPush::decode(self::DEVICE_KEY), WebPush::decode('BTBZMqHH6r4Tts7J_aSIgg'), $pem, WebPush::decode('DGv6ra1nlYgDCS1FRnbzlw'))),
         );
+    }
+
+    public function test_les_cles_de_notification_sont_reparees(): void
+    {
+        foreach ([[self::PUBLIC_KEY, self::PRIVATE_KEY], ['"'.self::PRIVATE_KEY.'" ', self::PUBLIC_KEY], ['tronquée', self::PRIVATE_KEY]] as [$public, $private]) {
+            config(['services.webpush' => ['public_key' => $public, 'private_key' => $private, 'contact' => 'mailto:a@b.fr']]);
+            $this->actingAs($this->awa)->getJson('/api/user')->assertJsonPath('push_key', self::PUBLIC_KEY);
+        }
+        config(['services.webpush' => ['public_key' => self::PUBLIC_KEY, 'private_key' => '', 'contact' => 'mailto:a@b.fr']]);
+        $this->getJson('/api/user')->assertJsonPath('push_key', null);
+    }
+
+    public function test_une_panne_du_stockage_est_expliquee(): void
+    {
+        $client = new MockHandler([new AwsException('x', new AwsCommand('PutObject'), ['code' => 'NoSuchBucket'])]);
+        config(['filesystems.disks.panne' => ['key' => 'k', 'secret' => 's', 'endpoint' => 'http://stockage.test', 'region' => 'eu', 'handler' => $client] + config('filesystems.disks.s3')]);
+        Storage::set('panne', Storage::disk('panne'));
+        config(['filesystems.default' => 'panne']);
+
+        $this->actingAs($this->awa)->postJson('/api/user/avatar', ['avatar' => UploadedFile::fake()->image('moi.jpg')])
+            ->assertStatus(503)->assertJsonPath('message', "Le stockage des fichiers a refusé l'opération (NoSuchBucket).");
+        $this->assertNull($client->getLastCommand()['ACL']);
     }
 
     public function test_les_notifications_partent_aux_bonnes_personnes(): void

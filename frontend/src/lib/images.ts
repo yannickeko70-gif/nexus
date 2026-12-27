@@ -2,12 +2,12 @@ const MAX_SIDE = 2000
 const LIGHT_ENOUGH = 700 * 1024
 
 /** Réduit les grandes photos avant l'envoi. En cas de souci, le fichier d'origine est gardé. */
-export async function shrinkImage(file: File): Promise<File> {
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size <= LIGHT_ENOUGH) return file
+export async function shrinkImage(file: File, maxSide = MAX_SIDE, lightEnough = LIGHT_ENOUGH): Promise<File> {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size <= lightEnough) return file
 
   try {
     const bitmap = await createImageBitmap(file)
-    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
     const canvas = document.createElement('canvas')
     canvas.width = Math.round(bitmap.width * scale)
     canvas.height = Math.round(bitmap.height * scale)

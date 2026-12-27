@@ -6,6 +6,7 @@ import { Avatar, Button, Dialog, Field, PasswordField } from '../../components/u
 import { logout, setAccount, useMe } from '../../hooks/useAuth'
 import { api, ApiError } from '../../lib/api'
 import { keys, queryClient } from '../../lib/cache'
+import { shrinkImage } from '../../lib/images'
 import type { Account } from '../../lib/types'
 import { DeviceSettings } from './DeviceSettings'
 import { BlockedPeople } from './BlockedPeople'
@@ -38,7 +39,10 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
     onSuccess: saved,
   })
   const avatar = useMutation({
-    mutationFn: (file: File) => {
+    mutationFn: async (original: File) => {
+      // Une photo de téléphone est bien trop grande pour un avatar.
+      const file = await shrinkImage(original, 640, 150 * 1024)
+      if (file.size > 2 * 1024 * 1024) throw new Error('Choisis une photo de moins de 2 Mo.')
       const form = new FormData()
       form.append('avatar', file)
       return api.post<Account>('/user/avatar', form)
@@ -87,9 +91,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
               onChange={(event) => {
                 const file = event.target.files?.[0]
                 event.target.value = ''
-                if (!file) return
-                if (file.size > 2 * 1024 * 1024) notify('Choisis une photo de moins de 2 Mo.')
-                else avatar.mutate(file)
+                if (file) avatar.mutate(file)
               }}
             />
           </div>

@@ -2,11 +2,14 @@
 
 namespace App\Providers;
 
+use Aws\CommandInterface;
+use Aws\Middleware;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -14,6 +17,18 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         JsonResource::withoutWrapping();
+
+        Storage::extend('supabase', function ($app, array $config) {
+            $disk = $app['filesystem']->createS3Driver($config);
+            // Laravel joint des droits « ACL » à chaque fichier ; Supabase ne les accepte pas, le bucket privé suffit.
+            $disk->getClient()->getHandlerList()->appendInit(Middleware::mapCommand(function (CommandInterface $command) {
+                unset($command['ACL']);
+
+                return $command;
+            }), 'without-acl');
+
+            return $disk;
+        });
 
         // Signale en développement les requêtes SQL répétées (N+1) et les champs oubliés.
         Model::shouldBeStrict(! $this->app->isProduction());

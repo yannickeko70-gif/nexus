@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Resources\AccountResource;
 use App\Mail\ResetCodeMail;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -84,7 +82,8 @@ class PasswordController extends Controller
         return response()->json(['token' => $token]);
     }
 
-    public function reset(Request $request): AccountResource
+    /** On ne connecte pas la personne : elle se connecte ensuite avec son nouveau mot de passe. */
+    public function reset(Request $request): Response
     {
         $email = $this->email($request);
         $data = $request->validate([
@@ -108,10 +107,7 @@ class PasswordController extends Controller
         DB::table('sessions')->where('user_id', $user->id)->delete();
         $user->pushSubscriptions()->delete();
 
-        Auth::guard('web')->login($user, remember: true);
-        $request->session()->regenerate();
-
-        return new AccountResource($user);
+        return response()->noContent();
     }
 
     private function email(Request $request): string

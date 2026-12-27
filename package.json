@@ -6,6 +6,7 @@
     "upgrade": "npm install && npm install --prefix frontend && composer --working-dir=backend update --lock && npm run env",
     "env": "node scripts/update-env.mjs",
     "db": "composer --working-dir=backend run db",
+    "check": "php backend/artisan nexus:check",
     "dev": "concurrently -k -n api,web -c green,cyan \"composer --working-dir=backend run serve\" \"npm run dev --prefix frontend\"",
     "dev:local": "concurrently -k -n api,direct,web -c green,yellow,cyan \"composer --working-dir=backend run serve\" \"php backend/artisan reverb:start\" \"npm run dev --prefix frontend\"",
     "test": "composer --working-dir=backend run test && npm run build --prefix frontend",

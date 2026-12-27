@@ -17,18 +17,17 @@ class PushService
     /** Prévient les appareils des autres membres. Une panne ici ne doit jamais empêcher l'envoi du message. */
     public function messageSent(Message $message): void
     {
-        $config = config('services.webpush');
-        if (! $config['public_key'] || ! $config['private_key']) {
-            return;
-        }
-
         try {
+            $push = WebPush::fromConfig();
+            if (! $push) {
+                return;
+            }
+
             $subscriptions = $this->subscriptions($message);
             if ($subscriptions->isEmpty()) {
                 return;
             }
 
-            $push = new WebPush($config['public_key'], $config['private_key'], $config['contact']);
             $payload = json_encode($this->content($message), JSON_UNESCAPED_UNICODE);
             $requests = $subscriptions->map(fn (PushSubscription $device) => [
                 $device, $push->prepare($device->endpoint, $device->public_key, $device->auth_token, $payload),

@@ -15,6 +15,37 @@ class WebPush
 
     public function __construct(private string $publicKey, private string $privateKey, private string $contact) {}
 
+    /**
+     * Service prêt à l'emploi, ou null si les clés sont absentes ou inutilisables.
+     * La clé publique est recalculée à partir de la privée : les deux vont donc toujours ensemble,
+     * même si elles ont été inversées ou mal recopiées chez l'hébergeur.
+     */
+    public static function fromConfig(): ?self
+    {
+        $config = config('services.webpush');
+        foreach ([$config['private_key'], $config['public_key']] as $value) {
+            $key = trim((string) $value, " \t\n\r\"'");
+            if (strlen(self::decode($key)) === 32 && $public = self::publicFrom(self::decode($key))) {
+                return new self($public, $key, $config['contact']);
+            }
+        }
+
+        return null;
+    }
+
+    public function publicKey(): string
+    {
+        return $this->publicKey;
+    }
+
+    private static function publicFrom(string $private): ?string
+    {
+        $key = openssl_pkey_get_private(self::pem('EC PRIVATE KEY', hex2bin('30310201010420').$private.hex2bin('a00a06082a8648ce3d030107')));
+        $point = $key ? openssl_pkey_get_details($key)['ec'] : null;
+
+        return $point ? self::encode("\x04".str_pad($point['x'], 32, "\0", STR_PAD_LEFT).str_pad($point['y'], 32, "\0", STR_PAD_LEFT)) : null;
+    }
+
     /** @return array{headers: array<string, string>, body: string} */
     public function prepare(string $endpoint, string $userKey, string $userToken, string $payload): array
     {

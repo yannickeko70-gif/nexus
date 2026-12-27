@@ -3,6 +3,7 @@
 Application de chat en temps réel : messages privés, groupes, messages vocaux, photos et fichiers. Le bouton **Essayer la démo** permet de la découvrir sans créer de compte.
 
 ![Une discussion dans Nexus](docs/apercu.png)
+![Icône de Nexus](docs/nexus-icone-1024.png)
 
 ## Fonctions
 
@@ -40,6 +41,7 @@ Il faut **PHP 8.3 ou plus** (extensions `curl`, `fileinfo`, `mbstring`, `openssl
 | `npm run setup` | Installe tout, crée `backend/.env` et les clés |
 | `npm run upgrade` | Après une mise à jour du code : paquets et nouvelles lignes de `.env` |
 | `npm run db` | Crée ou met à jour les tables |
+| `npm run check` | Essaie la base, les fichiers, le temps réel, les notifications et les e-mails |
 | `npm run dev` | Lance l'API et l'interface |
 | `npm run dev:local` | Idem, avec Reverb à la place de Pusher |
 | `npm run test` | Tests de l'API et compilation de l'interface |
