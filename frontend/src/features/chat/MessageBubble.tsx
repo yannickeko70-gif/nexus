@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import {
   faBan,
   faClock,
@@ -114,7 +115,7 @@ export function MessageBubble(props: Props) {
           )}
           {message.deleted ? (
             <p className="flex items-center gap-2 rounded-2xl border border-line px-3.5 py-2 text-muted italic">
-              <Icon icon={faBan} size={13} /> Message supprimé
+              <Icon icon={faBan} size={13} /> {t('Message supprimé')}
             </p>
           ) : (
             <div
@@ -124,7 +125,7 @@ export function MessageBubble(props: Props) {
             >
               {message.forwarded && (
                 <p className={`flex items-center gap-1.5 px-3.5 pt-2 text-xs italic ${own ? 'text-own-muted' : 'text-muted'}`}>
-                  <Icon icon={faShare} size={11} /> Transféré
+                  <Icon icon={faShare} size={11} /> {t('Transféré')}
                 </p>
               )}
               {message.reply_to && <Quote reply={message.reply_to} own={own} onClick={() => props.onJump(message.reply_to!.id)} />}
@@ -143,9 +144,9 @@ export function MessageBubble(props: Props) {
                   message.body && <Text body={message.body} mentions={message.mentions} members={members} meId={meId} />
                 )}
                 <Meta own={own}>
-                  {message.expires_at && <Icon icon={faHourglassHalf} size={10} label={`Disparaît le ${formatExpiry(message.expires_at)}`} />}
-                  {starred && <Icon icon={faStar} size={11} label="Important" className="text-coral" />}
-                  {message.edited_at && <span>modifié</span>}
+                  {message.expires_at && <Icon icon={faHourglassHalf} size={10} label={t('Disparaît le {0}', formatExpiry(message.expires_at))} />}
+                  {starred && <Icon icon={faStar} size={11} label={t('Important')} className="text-coral" />}
+                  {message.edited_at && <span>{t('modifié')}</span>}
                   <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
                   {own && <Ticks status={delivery} />}
                 </Meta>
@@ -172,15 +173,15 @@ export function MessageBubble(props: Props) {
                 <>
                   {canAct && (
                     <>
-                      <Action label="Réagir" onClick={() => setOpen('reactions')}>
+                      <Action label={t('Réagir')} onClick={() => setOpen('reactions')}>
                         <Icon icon={faFaceSmile} size={17} />
                       </Action>
-                      <Action label="Répondre" onClick={() => onReply(message)}>
+                      <Action label={t('Répondre')} onClick={() => onReply(message)}>
                         <Icon icon={faReply} size={16} />
                       </Action>
                     </>
                   )}
-                  <Action label="Plus d'actions" expanded={open === 'menu'} onClick={open === 'menu' ? close : openMenu}>
+                  <Action label={t("Plus d'actions")} expanded={open === 'menu'} onClick={open === 'menu' ? close : openMenu}>
                     <Icon icon={faEllipsis} size={17} />
                   </Action>
                 </>
@@ -197,7 +198,7 @@ export function MessageBubble(props: Props) {
         </div>
 
         {open === 'sheet' && (
-          <Sheet label="Actions sur le message" onClose={close}>
+          <Sheet label={t('Actions sur le message')} onClose={close}>
             <MessageActions {...menu} {...actions} large />
           </Sheet>
         )}
@@ -207,7 +208,7 @@ export function MessageBubble(props: Props) {
             {message.reactions.map(({ emoji, user_ids }) => {
               const mine = user_ids.includes(meId)
               const names = listNames(
-                user_ids.map((id) => (id === meId ? 'toi' : firstName(members.find((member) => member.id === id) ?? { name: 'Ancien membre' }))),
+                user_ids.map((id) => (id === meId ? 'toi' : firstName(members.find((member) => member.id === id) ?? { name: t('Ancien membre') }))),
               )
               return (
                 <li key={emoji}>
@@ -242,7 +243,7 @@ export function OutgoingBubble({ item, me }: { item: OutgoingMessage; me: Accoun
           <div className="px-3.5 py-2">
             {item.voice && (
               <p className="flex items-center gap-2 py-0.5">
-                <Icon icon={faMicrophone} size={16} /> Message vocal, {formatDuration(item.voice.duration)}
+                <Icon icon={faMicrophone} size={16} /> {t('Message vocal,')} {formatDuration(item.voice.duration)}
               </p>
             )}
             {!item.voice &&
@@ -255,7 +256,7 @@ export function OutgoingBubble({ item, me }: { item: OutgoingMessage; me: Accoun
             {item.body && <Text body={item.body} />}
             {!item.error && (
               <Meta own>
-                <Icon icon={faClock} size={13} /> Envoi…
+                <Icon icon={faClock} size={13} /> {t('Envoi…')}
               </Meta>
             )}
           </div>
@@ -264,10 +265,10 @@ export function OutgoingBubble({ item, me }: { item: OutgoingMessage; me: Accoun
           <p role="alert" className="mt-1 text-right text-sm text-danger">
             {item.error}{' '}
             <button type="button" className="font-semibold underline underline-offset-2" onClick={() => retry(item, me)}>
-              Réessayer
+              {t('Réessayer')}
             </button>{' '}
             <button type="button" className="font-semibold underline underline-offset-2" onClick={() => discard(item.client_id)}>
-              Abandonner
+              {t('Abandonner')}
             </button>
           </p>
         )}
@@ -317,7 +318,7 @@ function Images({ images, onOpen }: { images: Attachment[]; onOpen: (image: Ligh
           key={image.id}
           type="button"
           onClick={() => onOpen(image)}
-          aria-label={`Agrandir ${image.name}`}
+          aria-label={t('Agrandir {0}', image.name)}
           className="overflow-hidden rounded-xl"
         >
           <img

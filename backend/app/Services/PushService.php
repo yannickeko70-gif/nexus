@@ -31,7 +31,7 @@ class PushService
             $mentioned = $message->mentions->modelKeys();
             $requests = $subscriptions->map(fn (PushSubscription $device) => [
                 $device, $push->prepare($device->endpoint, $device->public_key, $device->auth_token, json_encode(
-                    $this->content($message, in_array($device->user_id, $mentioned, true)),
+                    $this->content($message, in_array($device->user_id, $mentioned, true), $device->locale),
                     JSON_UNESCAPED_UNICODE,
                 )),
             ]);
@@ -70,29 +70,29 @@ class PushService
     }
 
     /** @return array<string, mixed> */
-    private function content(Message $message, bool $mentioned): array
+    private function content(Message $message, bool $mentioned, string $locale): array
     {
         $conversation = $message->conversation;
 
-        $author = $message->user->name.($mentioned ? " t'a mentionné" : '');
+        $author = $mentioned ? __(":name t'a mentionné", ['name' => $message->user->name], $locale) : $message->user->name;
 
         return [
             'title' => $conversation->isGroup() ? "$author · {$conversation->name}" : $author,
-            'body' => $this->preview($message),
+            'body' => $this->preview($message, $locale),
             'conversation_id' => $conversation->id,
         ];
     }
 
-    private function preview(Message $message): string
+    private function preview(Message $message, string $locale): string
     {
         $files = $message->attachments;
 
         return match (true) {
-            $message->poll !== null => Str::limit("Sondage : {$message->body}", 180),
+            $message->poll !== null => Str::limit(__('Sondage : :question', ['question' => $message->body], $locale), 180),
             $message->body !== null => Str::limit($message->body, 180),
-            $files->contains(fn (Attachment $file) => $file->isVoice()) => 'Message vocal',
-            $files->every(fn (Attachment $file) => $file->isImage()) => $files->count() > 1 ? "{$files->count()} photos" : 'Photo',
-            default => $files->count() > 1 ? "{$files->count()} fichiers" : $files->first()->name,
+            $files->contains(fn (Attachment $file) => $file->isVoice()) => __('Message vocal', [], $locale),
+            $files->every(fn (Attachment $file) => $file->isImage()) => $files->count() > 1 ? __(':count photos', ['count' => $files->count()], $locale) : __('Photo', [], $locale),
+            default => $files->count() > 1 ? __(':count fichiers', ['count' => $files->count()], $locale) : $files->first()->name,
         };
     }
 }

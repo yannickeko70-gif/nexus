@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { create } from 'zustand'
 import { api, ApiError } from '../lib/api'
 import { addMessage, updateMessage } from '../lib/cache'
@@ -46,7 +47,7 @@ async function deliver(item: OutgoingMessage, me: Account) {
     if (me.is_guest) void demoReply(item.conversation_id, me.id)
     else if (firstUrl(message.body)) void loadPreview(message)
   } catch (error) {
-    patch(item.client_id, error instanceof ApiError ? error.message : "L'envoi a échoué.")
+    patch(item.client_id, error instanceof ApiError ? error.message : t("L'envoi a échoué."))
   }
 }
 

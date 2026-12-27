@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { faAt, faCamera, faCheck, faQrcode, faQuoteLeft, faUser } from '@fortawesome/free-solid-svg-icons'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -20,7 +21,7 @@ export function ProfileSettings({ me }: { me: Account }) {
     // Mon nom et ma photo apparaissent aussi dans les conversations.
     void queryClient.invalidateQueries({ queryKey: keys.conversations })
     void queryClient.invalidateQueries({ queryKey: ['messages'] })
-    notify('Profil enregistré', 'success')
+    notify(t('Profil enregistré'), 'success')
   }
   const profile = useMutation({ mutationFn: (values: object) => api.patch<Account>('/user', values), onSuccess: saved })
   const errors = fieldErrors(profile.error)
@@ -32,34 +33,34 @@ export function ProfileSettings({ me }: { me: Account }) {
       <div className="flex items-center gap-4">
         <Avatar user={me} size={76} />
         <PhotoButton url="/user/avatar" onSaved={saved}>
-          <Icon icon={faCamera} size={16} /> Changer la photo
+          <Icon icon={faCamera} size={16} /> {t('Changer la photo')}
         </PhotoButton>
       </div>
-      <Field label="Nom" icon={faUser} name="name" defaultValue={me.name} maxLength={60} required error={errors.name} />
-      <Field label="Pseudo" icon={faAt} name="username" defaultValue={me.username} maxLength={30} required error={errors.username} />
+      <Field label={t('Nom')} icon={faUser} name="name" defaultValue={me.name} maxLength={60} required error={errors.name} />
+      <Field label={t('Pseudo')} icon={faAt} name="username" defaultValue={me.username} maxLength={30} required error={errors.username} />
       <Field
-        label="Bio"
+        label={t('Bio')}
         icon={faQuoteLeft}
         name="bio"
         defaultValue={me.bio ?? ''}
         maxLength={160}
-        placeholder="Quelques mots sur toi"
+        placeholder={t('Quelques mots sur toi')}
         error={errors.bio}
       />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" busy={profile.isPending}>
-          <Icon icon={faCheck} size={16} /> Enregistrer le profil
+          <Icon icon={faCheck} size={16} /> {t('Enregistrer le profil')}
         </Button>
         {!me.is_guest && (
           <Button variant="quiet" onClick={() => setSharing(true)}>
-            <Icon icon={faQrcode} size={16} /> Mon QR code
+            <Icon icon={faQrcode} size={16} /> {t('Mon QR code')}
           </Button>
         )}
       </div>
       {sharing && (
-        <Dialog title="Mon QR code" onClose={() => setSharing(false)}>
-          <p className="mb-5 text-center text-muted">Fais-le scanner : on pourra t'écrire tout de suite.</p>
-          <ShareLink url={personLink(me.username)} title={`Écris à ${me.name} sur Nexus`} />
+        <Dialog title={t('Mon QR code')} onClose={() => setSharing(false)}>
+          <p className="mb-5 text-center text-muted">{t("Fais-le scanner : on pourra t'écrire tout de suite.")}</p>
+          <ShareLink url={personLink(me.username)} title={t('Écris à {0} sur Nexus', me.name)} />
         </Dialog>
       )}
     </form>

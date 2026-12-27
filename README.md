@@ -1,5 +1,7 @@
 # <img src="frontend/public/logo.svg" width="36" alt=""> Nexus
 
+[![Tests](../../actions/workflows/tests.yml/badge.svg)](../../actions/workflows/tests.yml)
+
 Application de chat en temps réel : messages privés, groupes, messages vocaux, photos et fichiers. Le bouton **Essayer la démo** permet de la découvrir sans créer de compte.
 
 ![Une discussion dans Nexus](docs/apercu.png)
@@ -12,6 +14,7 @@ Application de chat en temps réel : messages privés, groupes, messages vocaux,
 - **Appli installable** sur téléphone et ordinateur
 - **Groupes** de 100 personnes maximum, avec photo, description et administrateurs
 - **Vie de groupe** : sondages en direct, mentions `@pseudo`, message épinglé, invitation par lien ou QR code
+- **Français et anglais** : langue du navigateur, ou au choix dans les réglages
 - **Messages éphémères**, effacés après 24 heures ou 7 jours
 - **Aperçu des liens** partagés, couleur et fond au choix pour chaque conversation
 - **Sécurité** : double authentification (application et codes de secours), appareils connectés à déconnecter à distance
@@ -30,7 +33,8 @@ Application de chat en temps réel : messages privés, groupes, messages vocaux,
 | Temps réel | Laravel Echo, avec Pusher en ligne ou Laravel Reverb en local |
 | Notifications | Web Push (chiffrement RFC 8291, clés VAPID) |
 | Données et fichiers | Supabase (PostgreSQL et Storage) |
-| Hébergement | Vercel |
+| Hébergement | Vercel, avec une tâche quotidienne qui fait le ménage et garde la base active |
+| Qualité | 86 tests PHPUnit (SQLite et PostgreSQL), lancés par GitHub Actions à chaque envoi |
 
 ## Installation
 

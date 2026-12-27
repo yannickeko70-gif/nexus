@@ -1,3 +1,5 @@
+import { t } from '../../i18n'
+import { systemText } from '../../i18n/system'
 import { faArrowDown, faCircleInfo, faHandPeace, faMicrophone } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from '../../components/Icon'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -170,7 +172,7 @@ export function MessageList({ conversation, me: account, jump, isAdmin, ...actio
     // Voulu : la recherche se termine ici, une fois la page affichée.
     // oxlint-disable-next-line react/set-state-in-effect
     setTarget(null)
-    if (!element) return notify('Ce message est introuvable.')
+    if (!element) return notify(t('Ce message est introuvable.'))
     element.scrollIntoView({ block: 'center' })
     setFoundId(target)
   }, [target, data, hasNextPage, isFetchingNextPage, loadOlder])
@@ -204,25 +206,25 @@ export function MessageList({ conversation, me: account, jump, isAdmin, ...actio
       <div ref={scroller} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain [overflow-anchor:none]" tabIndex={-1}>
         <div ref={content} className="mx-auto flex min-h-full max-w-4xl flex-col justify-end px-3 py-4 md:px-6">
           {hasNextPage && <div ref={sentinel} />}
-          {isFetchingNextPage && <p className="py-3 text-center text-sm text-muted">Chargement des messages précédents…</p>}
-          {isPending && <p className="my-auto text-center text-muted">Chargement des messages…</p>}
+          {isFetchingNextPage && <p className="py-3 text-center text-sm text-muted">{t('Chargement des messages précédents…')}</p>}
+          {isPending && <p className="my-auto text-center text-muted">{t('Chargement des messages…')}</p>}
           {isError && messages.length === 0 && (
             <div className="my-auto space-y-3 text-center">
-              <p>Les messages n'ont pas pu être chargés.</p>
+              <p>{t("Les messages n'ont pas pu être chargés.")}</p>
               <Button variant="quiet" onClick={() => refetch()}>
-                Réessayer
+                {t('Réessayer')}
               </Button>
             </div>
           )}
           {data && messages.length === 0 && outgoing.length === 0 && (
             <div className="my-auto">
-              <EmptyState icon={faHandPeace} title="C'est le début de votre conversation">
-                Lance-toi, un simple « salut » suffit.
+              <EmptyState icon={faHandPeace} title={t("C'est le début de votre conversation")}>
+                {t('Lance-toi, un simple « salut » suffit.')}
               </EmptyState>
             </div>
           )}
 
-          <ol role="log" aria-label="Messages">
+          <ol role="log" aria-label={t('Messages')}>
             {messages.map((message, index) => {
               const previous = messages[index - 1]
               const startsDay = !previous || !sameDay(previous, message)
@@ -233,13 +235,13 @@ export function MessageList({ conversation, me: account, jump, isAdmin, ...actio
                   {isUnreadStart && (
                     <li id="nouveaux-messages" className="my-4 flex items-center gap-3 text-sm font-semibold">
                       <span className="h-0.5 flex-1 bg-coral" />
-                      Nouveaux messages
+                      {t('Nouveaux messages')}
                       <span className="h-0.5 flex-1 bg-coral" />
                     </li>
                   )}
                   {message.type === 'system' ? (
                     <li className="my-3 flex items-center justify-center gap-2 text-center text-sm text-muted">
-                      <Icon icon={faCircleInfo} size={12} /> {message.body}
+                      <Icon icon={faCircleInfo} size={12} /> {systemText(message.body)}
                     </li>
                   ) : (
                     <MessageBubble
@@ -270,7 +272,7 @@ export function MessageList({ conversation, me: account, jump, isAdmin, ...actio
           </ol>
 
           {conversation.type === 'group' && lastOwn && lastOwn.id === lastId && seenBy.length > 0 && outgoing.length === 0 && (
-            <p className="mt-1 text-right text-xs text-muted">Vu par {listNames(seenBy.map(firstName))}</p>
+            <p className="mt-1 text-right text-xs text-muted">{t('Vu par {0}', listNames(seenBy.map(firstName)))}</p>
           )}
           <TypingIndicator conversation={conversation} />
         </div>
@@ -284,7 +286,7 @@ export function MessageList({ conversation, me: account, jump, isAdmin, ...actio
         >
           {conversation.unread_count > 0 && <span className="rounded-full bg-coral px-2 text-sm text-coral-ink">{conversation.unread_count}</span>}
           <Icon icon={faArrowDown} size={20} aria-hidden="true" />
-          <span className="sr-only">Aller aux derniers messages</span>
+          <span className="sr-only">{t('Aller aux derniers messages')}</span>
         </button>
       )}
 
@@ -298,7 +300,14 @@ function TypingIndicator({ conversation }: { conversation: Conversation }) {
   // Le signal vient du navigateur de l'autre : on ne montre que de vrais membres.
   const people = conversation.members.filter((member) => typing?.[member.id])
   const recording = people.length > 0 && people.every((member) => typing[member.id] === 'voice')
-  const verb = recording ? (people.length > 1 ? 'enregistrent' : 'enregistre') : people.length > 1 ? 'écrivent' : 'écrit'
+  const several = people.length > 1
+  const sentence = recording
+    ? several
+      ? t('{0} enregistrent un vocal…')
+      : t('{0} enregistre un vocal…')
+    : several
+      ? t('{0} écrivent…')
+      : t('{0} écrit…')
 
   return (
     <div className="h-6 pt-1.5 text-sm text-muted" aria-live="polite">
@@ -313,8 +322,7 @@ function TypingIndicator({ conversation }: { conversation: Conversation }) {
               ))}
             </span>
           )}
-          {listNames(people.map(firstName))} {verb}
-          {recording ? ' un vocal…' : '…'}
+          {t(sentence, listNames(people.map(firstName)))}
         </span>
       )}
     </div>

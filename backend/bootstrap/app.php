@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\TrackLastSeen;
 use App\Support\StorageError;
 use Illuminate\Foundation\Application;
@@ -26,12 +27,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: getenv('TRUSTED_PROXIES') ?: null);
         // API seule : pas de page de connexion vers laquelle rediriger.
         $middleware->redirectGuestsTo(fn () => null);
+        $middleware->prependToGroup('api', SetLocale::class);
         $middleware->appendToGroup('api', TrackLastSeen::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Panne du stockage : on affiche le motif (sans secret) au lieu d'une erreur 500 muette.
         $exceptions->render(fn (FilesystemException $error) => response()->json([
-            'message' => "Le stockage des fichiers a refusé l'opération (".StorageError::code($error).').',
+            'message' => __("Le stockage des fichiers a refusé l'opération (:code).", ['code' => StorageError::code($error)]),
         ], 503));
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api', 'api/*') || $request->expectsJson(),

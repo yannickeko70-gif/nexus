@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useDebounced } from '../../hooks/useDebounced'
@@ -17,13 +18,13 @@ export function MessageResults({ text, meId, conversations, conversationId }: Pr
     staleTime: 0,
   })
 
-  if (term.length < 2) return conversationId ? <p className="px-3 py-2 text-sm text-muted">Écris au moins deux lettres.</p> : null
+  if (term.length < 2) return conversationId ? <p className="px-3 py-2 text-sm text-muted">{t('Écris au moins deux lettres.')}</p> : null
 
   return (
     <div aria-live="polite">
-      {isFetching && !data && <p className="px-3 py-2 text-sm text-muted">Recherche…</p>}
-      {isError && <p className="px-3 py-2 text-sm text-danger">La recherche a échoué. Réessaie.</p>}
-      {data?.length === 0 && <p className="px-3 py-2 text-sm text-muted">Aucun message ne contient « {term} ».</p>}
+      {isFetching && !data && <p className="px-3 py-2 text-sm text-muted">{t('Recherche…')}</p>}
+      {isError && <p className="px-3 py-2 text-sm text-danger">{t('La recherche a échoué. Réessaie.')}</p>}
+      {data?.length === 0 && <p className="px-3 py-2 text-sm text-muted">{t('Aucun message ne contient « {0} ».', term)}</p>}
       <ul>
         {data?.map((message) => {
           const conversation = conversations.find((item) => item.id === message.conversation_id)
@@ -34,7 +35,7 @@ export function MessageResults({ text, meId, conversations, conversationId }: Pr
                   <span className="truncate text-sm font-semibold">
                     {conversationId
                       ? message.user.id === meId
-                        ? 'Toi'
+                        ? t('Toi')
                         : message.user.name
                       : conversation
                         ? conversationTitle(conversation, meId)

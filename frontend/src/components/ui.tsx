@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { faCheck, faCircleExclamation, faEye, faEyeSlash, faLock, faXmark } from '@fortawesome/free-solid-svg-icons'
@@ -36,7 +37,7 @@ export function Avatar({ user, size = 44, showStatus = false }: AvatarProps) {
       )}
       {online && (
         <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-surface bg-[#1fb866]">
-          <span className="sr-only">En ligne</span>
+          <span className="sr-only">{t('En ligne')}</span>
         </span>
       )}
     </span>
@@ -58,7 +59,7 @@ export function ConversationAvatar({
   const [first, second] = conversation.members.filter((member) => member.id !== meId)
   if (conversation.type === 'direct' && first) return <Avatar user={first} size={size} showStatus={showStatus} />
   if (conversation.avatar_url)
-    return <Avatar user={{ id: conversation.id, name: conversation.name ?? 'Groupe', avatar_url: conversation.avatar_url }} size={size} />
+    return <Avatar user={{ id: conversation.id, name: conversation.name ?? t('Groupe'), avatar_url: conversation.avatar_url }} size={size} />
   if (!second) return first ? <Avatar user={first} size={size} /> : null
   return (
     <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
@@ -156,6 +157,8 @@ export function Dialog({ title, onClose, wide = false, children }: { title: stri
       ref={ref}
       aria-labelledby={titleId}
       onCancel={(event) => {
+        // Vient d'une fenêtre ouverte par-dessus, ou du choix d'un fichier : celle-ci reste ouverte.
+        if (event.target !== event.currentTarget) return
         event.preventDefault()
         onClose()
       }}
@@ -167,7 +170,7 @@ export function Dialog({ title, onClose, wide = false, children }: { title: stri
           <h2 id={titleId} className="text-xl">
             {title}
           </h2>
-          <IconButton label="Fermer" onClick={onClose} className="text-muted hover:bg-sunken">
+          <IconButton label={t('Fermer')} onClick={onClose} className="text-muted hover:bg-sunken">
             <Icon icon={faXmark} size={20} />
           </IconButton>
         </header>
@@ -194,6 +197,8 @@ export function Sheet({ label, onClose, children }: { label: string; onClose: ()
       ref={ref}
       aria-label={label}
       onCancel={(event) => {
+        // Vient d'une fenêtre ouverte par-dessus, ou du choix d'un fichier : celle-ci reste ouverte.
+        if (event.target !== event.currentTarget) return
         event.preventDefault()
         onClose()
       }}
@@ -235,7 +240,7 @@ export function Confirm({ title, text, action, onConfirm, onClose }: ConfirmProp
       <p className="text-muted">{text}</p>
       <div className="mt-6 flex justify-end gap-3">
         <Button variant="quiet" onClick={onClose}>
-          Annuler
+          {t('Annuler')}
         </Button>
         <Button
           variant="danger"
@@ -276,9 +281,9 @@ export function Logo({ size = 32, tile = true }: { size?: number; tile?: boolean
 export type Delivery = 'sent' | 'delivered' | 'read'
 
 const DELIVERY = {
-  sent: { label: 'Envoyé', double: false, blue: false },
-  delivered: { label: 'Reçu', double: true, blue: false },
-  read: { label: 'Lu', double: true, blue: true },
+  sent: { label: t('Envoyé'), double: false, blue: false },
+  delivered: { label: t('Reçu'), double: true, blue: false },
+  read: { label: t('Lu'), double: true, blue: true },
 }
 
 /** Une coche : envoyé. Deux coches : reçu. Deux coches bleues : lu. */
@@ -305,7 +310,7 @@ export function PasswordField(props: Omit<ComponentProps<typeof Field>, 'type' |
       trailing={
         <button
           type="button"
-          aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+          aria-label={visible ? t('Masquer le mot de passe') : t('Afficher le mot de passe')}
           aria-pressed={visible}
           onClick={() => setVisible((value) => !value)}
           className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-muted hover:text-ink"

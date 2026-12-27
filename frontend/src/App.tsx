@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { faCircleCheck, faCircleExclamation, faCircleInfo } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from './components/Icon'
 import { useEffect, useRef, useState } from 'react'
@@ -33,7 +34,7 @@ function Session() {
 
   if (isPending) {
     return (
-      <div className="grid h-full place-items-center" role="status" aria-label="Chargement">
+      <div className="grid h-full place-items-center" role="status" aria-label={t('Chargement')}>
         <Logo size={56} />
       </div>
     )
@@ -43,9 +44,9 @@ function Session() {
     return (
       <div className="grid h-full place-content-center justify-items-center gap-4 p-6 text-center">
         <Logo size={56} />
-        <h1 className="text-2xl">Petit souci de connexion</h1>
-        <p className="max-w-sm text-muted">On n'arrive pas à joindre Nexus. Vérifie ta connexion, puis réessaie.</p>
-        <Button onClick={() => refetch()}>Réessayer</Button>
+        <h1 className="text-2xl">{t('Petit souci de connexion')}</h1>
+        <p className="max-w-sm text-muted">{t("On n'arrive pas à joindre Nexus. Vérifie ta connexion, puis réessaie.")}</p>
+        <Button onClick={() => refetch()}>{t('Réessayer')}</Button>
       </div>
     )
   }

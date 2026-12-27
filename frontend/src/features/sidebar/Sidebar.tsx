@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import {
   faAt,
   faBellSlash,
@@ -29,16 +30,16 @@ import { StarredMessages } from './StarredMessages'
 import { NotificationBanner } from './NotificationBanner'
 
 const TABS = [
-  { value: 'all', label: 'Toutes', icon: faInbox, test: () => true, empty: '' },
-  { value: 'unread', label: 'Non lues', icon: faEnvelope, test: (item: Conversation) => item.unread_count > 0, empty: 'Tu es à jour, bravo !' },
+  { value: 'all', label: t('Toutes'), icon: faInbox, test: () => true, empty: '' },
+  { value: 'unread', label: t('Non lues'), icon: faEnvelope, test: (item: Conversation) => item.unread_count > 0, empty: t('Tu es à jour, bravo !') },
   {
     value: 'groups',
-    label: 'Groupes',
+    label: t('Groupes'),
     icon: faUserGroup,
     test: (item: Conversation) => item.type === 'group',
-    empty: "Tu n'as pas encore de groupe",
+    empty: t("Tu n'as pas encore de groupe"),
   },
-  { value: 'starred', label: 'Importants', icon: faStar, test: () => false, empty: '' },
+  { value: 'starred', label: t('Importants'), icon: faStar, test: () => false, empty: '' },
 ]
 
 export function Sidebar() {
@@ -61,13 +62,13 @@ export function Sidebar() {
         </span>
         <h1 className="flex-1 pl-1 text-2xl">
           <span className="md:hidden">Nexus</span>
-          <span className="hidden md:inline">Discussions</span>
+          <span className="hidden md:inline">{t('Discussions')}</span>
         </h1>
         <span className="flex md:hidden">
-          <IconButton label="Nouvelle conversation" onClick={() => openDialog('new')} className="text-accent">
+          <IconButton label={t('Nouvelle conversation')} onClick={() => openDialog('new')} className="text-accent">
             <Icon icon={faPenToSquare} size={20} />
           </IconButton>
-          <IconButton label="Réglages" onClick={() => openDialog('settings')} className="text-muted">
+          <IconButton label={t('Réglages')} onClick={() => openDialog('settings')} className="text-muted">
             <Icon icon={faGear} size={20} />
           </IconButton>
         </span>
@@ -76,17 +77,17 @@ export function Sidebar() {
       <div className="px-4 pb-3">
         <label className="flex items-center gap-2.5 rounded-xl bg-sunken px-3.5 focus-within:ring-2 focus-within:ring-accent">
           <Icon icon={faMagnifyingGlass} size={15} className="text-muted" />
-          <span className="sr-only">Rechercher une conversation ou un message</span>
+          <span className="sr-only">{t('Rechercher une conversation ou un message')}</span>
           <input
             type="search"
             value={text}
             onChange={(event) => setText(event.target.value)}
-            placeholder="Rechercher"
+            placeholder={t('Rechercher')}
             className="w-full bg-transparent py-2.5 text-base outline-none placeholder:text-muted sm:text-[15px]"
           />
         </label>
         {!query && (
-          <div className="-mx-4 mt-3 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none]" role="group" aria-label="Filtrer les conversations">
+          <div className="-mx-4 mt-3 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none]" role="group" aria-label={t('Filtrer les conversations')}>
             {TABS.map((item) => (
               <button
                 key={item.value}
@@ -110,26 +111,26 @@ export function Sidebar() {
 
       {!connected && (
         <p role="status" className="mx-4 mb-3 flex items-center gap-2.5 rounded-xl bg-coral px-3.5 py-2 text-sm font-medium text-coral-ink">
-          <Icon icon={faWifi} size={14} /> Connexion perdue. On te reconnecte…
+          <Icon icon={faWifi} size={14} /> {t('Connexion perdue. On te reconnecte…')}
         </p>
       )}
       {me.is_guest ? <DemoBanner /> : me.push_key && <NotificationBanner publicKey={me.push_key} />}
 
-      <nav aria-label="Conversations" className="min-h-0 flex-1 overflow-y-auto px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        {isPending && <p className="px-3 py-6 text-muted">Chargement des conversations…</p>}
+      <nav aria-label={t('Conversations')} className="min-h-0 flex-1 overflow-y-auto px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        {isPending && <p className="px-3 py-6 text-muted">{t('Chargement des conversations…')}</p>}
         {isError && (
           <div className="space-y-3 px-3 py-6">
-            <p>Les conversations n'ont pas pu être chargées.</p>
+            <p>{t("Les conversations n'ont pas pu être chargées.")}</p>
             <Button variant="quiet" onClick={() => refetch()}>
-              Réessayer
+              {t('Réessayer')}
             </Button>
           </div>
         )}
         {conversations?.length === 0 && !query && (
-          <EmptyState icon={faComments} title="C'est calme par ici">
-            <p className="mb-4">Cherche quelqu'un par son nom ou son pseudo pour lui écrire.</p>
+          <EmptyState icon={faComments} title={t("C'est calme par ici")}>
+            <p className="mb-4">{t("Cherche quelqu'un par son nom ou son pseudo pour lui écrire.")}</p>
             <Button onClick={() => openDialog('new')}>
-              <Icon icon={faPenToSquare} size={16} /> Nouvelle conversation
+              <Icon icon={faPenToSquare} size={16} /> {t('Nouvelle conversation')}
             </Button>
           </EmptyState>
         )}
@@ -138,12 +139,12 @@ export function Sidebar() {
         )}
         {conversations && showStars && (
           <>
-            <h2 className="px-3 pt-1 pb-1 text-sm font-semibold text-muted">Messages importants</h2>
+            <h2 className="px-3 pt-1 pb-1 text-sm font-semibold text-muted">{t('Messages importants')}</h2>
             <StarredMessages conversations={conversations} meId={me.id} />
           </>
         )}
 
-        {query && visible && visible.length > 0 && <h2 className="px-3 pt-1 pb-1 text-sm font-semibold text-muted">Conversations</h2>}
+        {query && visible && visible.length > 0 && <h2 className="px-3 pt-1 pb-1 text-sm font-semibold text-muted">{t('Conversations')}</h2>}
         <ul className="space-y-0.5">
           {visible?.map((conversation) => (
             <li key={conversation.id}>
@@ -153,7 +154,7 @@ export function Sidebar() {
         </ul>
         {query.length >= 2 && conversations && (
           <>
-            <h2 className="px-3 pt-4 pb-1 text-sm font-semibold text-muted">Messages</h2>
+            <h2 className="px-3 pt-4 pb-1 text-sm font-semibold text-muted">{t('Messages')}</h2>
             <MessageResults text={text} meId={me.id} conversations={conversations} />
           </>
         )}
@@ -166,10 +167,10 @@ function DemoBanner() {
   return (
     <div className="mx-4 mb-3 rounded-2xl bg-accent/10 px-3.5 py-3 text-sm">
       <p>
-        <strong className="font-semibold">Tu es dans la démo.</strong> Les contacts sont fictifs et te répondent automatiquement.
+        <strong className="font-semibold">{t('Tu es dans la démo.')}</strong> {t('Les contacts sont fictifs et te répondent automatiquement.')}
       </p>
       <button type="button" onClick={() => logout().catch(notifyError)} className="mt-1 py-1 font-bold text-accent hover:underline">
-        Quitter la démo
+        {t('Quitter la démo')}
       </button>
     </div>
   )
@@ -180,7 +181,7 @@ function Row({ conversation, meId }: { conversation: Conversation; meId: number 
   const unread = conversation.unread_count
   const loud = unread > 0 && (!conversation.muted || conversation.mentioned)
   const mine = last?.type === 'text' && !last.deleted && last.user.id === meId
-  const author = last?.type === 'text' && !last.deleted && !mine && conversation.type === 'group' ? `${firstName(last.user)} : ` : ''
+  const author = last?.type === 'text' && !last.deleted && !mine && conversation.type === 'group' ? `${t('{0} :', firstName(last.user))} ` : ''
 
   return (
     <NavLink
@@ -196,13 +197,13 @@ function Row({ conversation, meId }: { conversation: Conversation; meId: number 
         <span className="mt-0.5 flex items-center gap-2">
           <span className={`flex min-w-0 flex-1 items-center gap-1 text-sm ${loud ? 'font-medium text-ink' : 'text-muted'}`}>
             {mine && last && <Ticks status={deliveryOf(last, conversation, meId)} size={12} />}
-            <span className="truncate">{last ? author + messagePreview(last) : 'Écris le premier message'}</span>
+            <span className="truncate">{last ? author + messagePreview(last) : t('Écris le premier message')}</span>
           </span>
-          {conversation.muted && <Icon icon={faBellSlash} size={12} label="En sourdine" className="text-muted" />}
-          {conversation.pinned && <Icon icon={faThumbtack} size={12} label="Épinglée" className="text-muted" />}
+          {conversation.muted && <Icon icon={faBellSlash} size={12} label={t('En sourdine')} className="text-muted" />}
+          {conversation.pinned && <Icon icon={faThumbtack} size={12} label={t('Épinglée')} className="text-muted" />}
           {conversation.mentioned && (
             <span className="grid size-5 shrink-0 place-items-center rounded-full bg-brand text-white">
-              <Icon icon={faAt} size={11} label="On te mentionne" />
+              <Icon icon={faAt} size={11} label={t('On te mentionne')} />
             </span>
           )}
           {unread > 0 && (
@@ -210,7 +211,7 @@ function Row({ conversation, meId }: { conversation: Conversation; meId: number 
               className={`min-w-5 shrink-0 rounded-full px-1.5 text-center text-xs leading-5 font-bold ${loud ? 'bg-coral text-coral-ink' : 'bg-sunken text-muted'}`}
             >
               {unread > 99 ? '99+' : unread}
-              <span className="sr-only"> non lus</span>
+              <span className="sr-only"> {t('non lus')}</span>
             </span>
           )}
         </span>

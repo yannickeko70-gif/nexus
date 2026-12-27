@@ -32,7 +32,7 @@ class PollService
             $allowed = $poll->options()->pluck('id')->all();
 
             if ($poll->closed_at || array_diff($optionIds, $allowed) || (! $poll->multiple && count($optionIds) > 1)) {
-                throw ValidationException::withMessages(['option_ids' => $poll->closed_at ? 'Ce sondage est terminé.' : 'Ce vote est invalide.']);
+                throw ValidationException::withMessages(['option_ids' => $poll->closed_at ? __('Ce sondage est terminé.') : __('Ce vote est invalide.')]);
             }
 
             DB::table('poll_votes')->where('user_id', $user->id)->whereIn('poll_option_id', $allowed)->delete();

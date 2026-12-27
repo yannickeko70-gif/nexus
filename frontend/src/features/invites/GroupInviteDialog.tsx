@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { faLink, faLinkSlash, faRotate } from '@fortawesome/free-solid-svg-icons'
 import { useMutation } from '@tanstack/react-query'
 import { Icon } from '../../components/Icon'
@@ -16,7 +17,7 @@ export function GroupInviteDialog({ conversation, onClose }: { conversation: Con
     mutationFn: () => api.post<Conversation>(url),
     onSuccess: (updated) => {
       putConversation(updated)
-      if (token) notify("Nouveau lien créé. L'ancien ne marche plus.", 'success')
+      if (token) notify(t("Nouveau lien créé. L'ancien ne marche plus."), 'success')
     },
     onError: notifyError,
   })
@@ -24,11 +25,11 @@ export function GroupInviteDialog({ conversation, onClose }: { conversation: Con
   const busy = renew.isPending || remove.isPending
 
   return (
-    <Dialog title="Inviter dans le groupe" onClose={onClose}>
+    <Dialog title={t('Inviter dans le groupe')} onClose={onClose}>
       {token ? (
         <>
-          <p className="mb-5 text-center text-muted">Toute personne qui a ce lien peut rejoindre « {conversation.name} ».</p>
-          <ShareLink url={groupLink(token)} title={`Rejoins « ${conversation.name} » sur Nexus`} />
+          <p className="mb-5 text-center text-muted">{t('Toute personne qui a ce lien peut rejoindre « {0} ».', conversation.name ?? '')}</p>
+          <ShareLink url={groupLink(token)} title={t('Rejoins « {0} » sur Nexus', conversation.name ?? '')} />
           <div className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-1 border-t border-line pt-3 text-sm font-semibold">
             <button
               type="button"
@@ -36,21 +37,22 @@ export function GroupInviteDialog({ conversation, onClose }: { conversation: Con
               onClick={() => renew.mutate()}
               className="flex min-h-10 items-center gap-2 text-muted hover:text-ink"
             >
-              <Icon icon={faRotate} size={14} /> Changer le lien
+              <Icon icon={faRotate} size={14} /> {t('Changer le lien')}
             </button>
             <button type="button" disabled={busy} onClick={() => remove.mutate()} className="flex min-h-10 items-center gap-2 text-danger">
-              <Icon icon={faLinkSlash} size={14} /> Désactiver
+              <Icon icon={faLinkSlash} size={14} /> {t('Désactiver')}
             </button>
           </div>
         </>
       ) : (
         <div className="space-y-5">
           <p className="text-muted">
-            Crée un lien et son QR code : tes proches rejoignent le groupe sans que tu aies à les ajouter un par un. Tu pourras le désactiver quand tu
-            veux.
+            {t(
+              'Crée un lien et son QR code : tes proches rejoignent le groupe sans que tu aies à les ajouter un par un. Tu pourras le désactiver quand tu veux.',
+            )}
           </p>
           <Button className="w-full" busy={busy} onClick={() => renew.mutate()}>
-            <Icon icon={faLink} size={16} /> Créer le lien
+            <Icon icon={faLink} size={16} /> {t('Créer le lien')}
           </Button>
         </div>
       )}

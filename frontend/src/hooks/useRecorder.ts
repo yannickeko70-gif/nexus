@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { MAX_VOICE_SECONDS } from '../lib/constants'
 import type { Voice } from '../lib/types'
@@ -52,13 +53,13 @@ export function useRecorder() {
 
   const start = useCallback(async () => {
     if (session.current) return
-    if (!navigator.mediaDevices || !('MediaRecorder' in window)) throw new Error("Ce navigateur ne permet pas d'enregistrer un message vocal.")
+    if (!navigator.mediaDevices || !('MediaRecorder' in window)) throw new Error(t("Ce navigateur ne permet pas d'enregistrer un message vocal."))
 
     let stream: MediaStream
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
     } catch {
-      throw new Error("Nexus n'a pas accès au micro. Autorise-le dans les réglages du navigateur, puis réessaie.")
+      throw new Error(t("Nexus n'a pas accès au micro. Autorise-le dans les réglages du navigateur, puis réessaie."))
     }
 
     const format = FORMATS.find((item) => MediaRecorder.isTypeSupported(item.type))

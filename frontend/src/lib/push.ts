@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { api } from './api'
 
 const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
@@ -44,7 +45,7 @@ async function subscribe(publicKey: string) {
   try {
     subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
   } catch {
-    throw new Error("Les notifications n'ont pas pu être activées. Ferme Nexus, rouvre-le, puis réessaie.")
+    throw new Error(t("Les notifications n'ont pas pu être activées. Ferme Nexus, rouvre-le, puis réessaie."))
   }
   await api.post('/push', subscription.toJSON())
 }

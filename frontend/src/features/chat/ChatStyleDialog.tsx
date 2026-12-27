@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { faCheck } from '@fortawesome/free-solid-svg-icons'
 import { useMutation } from '@tanstack/react-query'
 import { Icon } from '../../components/Icon'
@@ -22,21 +23,21 @@ export function ChatStyleDialog({ conversation, onClose }: { conversation: Conve
   })
 
   return (
-    <Dialog title="Couleur et fond" onClose={onClose}>
+    <Dialog title={t('Couleur et fond')} onClose={onClose}>
       <div
         data-chat-theme={conversation.theme}
         data-wallpaper={conversation.wallpaper}
         className="wallpaper flex flex-col gap-1.5 rounded-2xl border border-line bg-ground p-4"
         aria-hidden="true"
       >
-        <span className="w-fit rounded-2xl rounded-bl-[5px] bg-surface px-3.5 py-2">Tu aimes cette couleur ?</span>
+        <span className="w-fit rounded-2xl rounded-bl-[5px] bg-surface px-3.5 py-2">{t('Tu aimes cette couleur ?')}</span>
         <span className="flex w-fit items-end gap-2 self-end rounded-2xl rounded-br-[5px] bg-own px-3.5 py-2 text-own-ink">
-          Oui, on la garde ! <Ticks status="read" size={12} />
+          {t('Oui, on la garde !')} <Ticks status="read" size={12} />
         </span>
       </div>
 
-      <h3 className="mt-6 mb-2.5 font-semibold">Couleur</h3>
-      <div className="grid grid-cols-7" role="group" aria-label="Couleur">
+      <h3 className="mt-6 mb-2.5 font-semibold">{t('Couleur')}</h3>
+      <div className="grid grid-cols-7" role="group" aria-label={t('Couleur')}>
         {THEMES.map(({ value, label }) => (
           <button
             key={label}
@@ -54,8 +55,8 @@ export function ChatStyleDialog({ conversation, onClose }: { conversation: Conve
         ))}
       </div>
 
-      <h3 className="mt-6 mb-2.5 font-semibold">Fond</h3>
-      <div className="grid grid-cols-5 gap-2" role="group" aria-label="Fond" data-chat-theme={conversation.theme}>
+      <h3 className="mt-6 mb-2.5 font-semibold">{t('Fond')}</h3>
+      <div className="grid grid-cols-5 gap-2" role="group" aria-label={t('Fond')} data-chat-theme={conversation.theme}>
         {WALLPAPERS.map(({ value, label }) => (
           <button
             key={label}
@@ -72,7 +73,7 @@ export function ChatStyleDialog({ conversation, onClose }: { conversation: Conve
           </button>
         ))}
       </div>
-      <p className="mt-5 text-sm text-muted">Toi seul vois ces changements.</p>
+      <p className="mt-5 text-sm text-muted">{t('Toi seul vois ces changements.')}</p>
     </Dialog>
   )
 }

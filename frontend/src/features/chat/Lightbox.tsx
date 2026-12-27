@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { faDownload, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from '../../components/Icon'
 import { useEffect, useRef } from 'react'
@@ -30,13 +31,13 @@ export function Lightbox({ image, onClose }: { image: LightboxImage; onClose: ()
           <a
             href={`${image.url}?download=1`}
             download={image.name}
-            aria-label="Télécharger"
-            title="Télécharger"
+            aria-label={t('Télécharger')}
+            title={t('Télécharger')}
             className="grid size-10 place-items-center rounded-lg hover:bg-white/15"
           >
             <Icon icon={faDownload} size={20} />
           </a>
-          <IconButton label="Fermer" onClick={onClose} className="hover:bg-white/15">
+          <IconButton label={t('Fermer')} onClick={onClose} className="hover:bg-white/15">
             <Icon icon={faXmark} size={22} />
           </IconButton>
         </header>

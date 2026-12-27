@@ -3,6 +3,7 @@
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ConversationController;
+use App\Http\Controllers\DailyController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\InviteController;
 use App\Http\Controllers\MemberController;
@@ -21,6 +22,8 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:lo
 
 Route::post('/login/code', [AuthController::class, 'code'])->middleware('throttle:two-factor');
 Route::get('/invites/{token}', [InviteController::class, 'show'])->middleware('throttle:invites');
+
+Route::get('/daily', DailyController::class)->middleware('throttle:10,1');
 
 Route::post('/demo', [DemoController::class, 'start'])->middleware('throttle:demo');
 

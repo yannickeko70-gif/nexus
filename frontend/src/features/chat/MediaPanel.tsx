@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { faArrowLeft, faFileLines, faImage, faMicrophone } from '@fortawesome/free-solid-svg-icons'
 import { useState } from 'react'
@@ -12,9 +13,9 @@ import { Lightbox, type LightboxImage } from './Lightbox'
 import { VoicePlayer } from './VoicePlayer'
 
 const TABS = [
-  { value: 'images', label: 'Photos', icon: faImage, empty: 'Pas encore de photo ici' },
-  { value: 'files', label: 'Fichiers', icon: faFileLines, empty: 'Pas encore de fichier ici' },
-  { value: 'voices', label: 'Vocaux', icon: faMicrophone, empty: 'Pas encore de message vocal ici' },
+  { value: 'images', label: t('Photos'), icon: faImage, empty: t('Pas encore de photo ici') },
+  { value: 'files', label: t('Fichiers'), icon: faFileLines, empty: t('Pas encore de fichier ici') },
+  { value: 'voices', label: t('Vocaux'), icon: faMicrophone, empty: t('Pas encore de message vocal ici') },
 ] as const
 
 type Page = { data: MediaItem[]; next_before: number | null }
@@ -33,15 +34,18 @@ export function MediaPanel({ conversation, onBack }: { conversation: Conversatio
   const items = data?.pages.flatMap((page) => page.data) ?? []
 
   return (
-    <aside aria-label="Médias partagés" className="fixed inset-0 z-30 flex flex-col border-l border-line bg-surface lg:static lg:w-80 lg:shrink-0">
+    <aside
+      aria-label={t('Médias partagés')}
+      className="fixed inset-0 z-30 flex flex-col border-l border-line bg-surface lg:static lg:w-80 lg:shrink-0"
+    >
       <header className="flex items-center gap-1 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
-        <IconButton label="Revenir aux informations" onClick={onBack} className="text-muted hover:bg-sunken">
+        <IconButton label={t('Revenir aux informations')} onClick={onBack} className="text-muted hover:bg-sunken">
           <Icon icon={faArrowLeft} />
         </IconButton>
-        <h2 className="text-lg">Médias partagés</h2>
+        <h2 className="text-lg">{t('Médias partagés')}</h2>
       </header>
 
-      <div className="mx-4 grid grid-cols-3 gap-1 rounded-xl bg-sunken p-1" role="group" aria-label="Type de média">
+      <div className="mx-4 grid grid-cols-3 gap-1 rounded-xl bg-sunken p-1" role="group" aria-label={t('Type de média')}>
         {TABS.map((item) => (
           <button
             key={item.value}
@@ -56,11 +60,11 @@ export function MediaPanel({ conversation, onBack }: { conversation: Conversatio
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-        {isPending && <p className="py-6 text-center text-muted">Un instant…</p>}
-        {isError && <p className="py-6 text-center text-danger">Les médias n'ont pas pu être chargés.</p>}
+        {isPending && <p className="py-6 text-center text-muted">{t('Un instant…')}</p>}
+        {isError && <p className="py-6 text-center text-danger">{t("Les médias n'ont pas pu être chargés.")}</p>}
         {data && items.length === 0 && (
           <EmptyState icon={tab.icon} title={tab.empty}>
-            Tout ce que vous partagerez apparaîtra ici.
+            {t('Tout ce que vous partagerez apparaîtra ici.')}
           </EmptyState>
         )}
 
@@ -70,7 +74,7 @@ export function MediaPanel({ conversation, onBack }: { conversation: Conversatio
               <li key={item.id}>
                 <button
                   type="button"
-                  aria-label={`Agrandir ${item.name}, envoyée par ${item.user_name}`}
+                  aria-label={t('Agrandir {0}, envoyée par {1}', item.name, item.user_name)}
                   onClick={() => setImage(item)}
                   className="block w-full overflow-hidden rounded-xl"
                 >
@@ -105,7 +109,7 @@ export function MediaPanel({ conversation, onBack }: { conversation: Conversatio
         )}
         {hasNextPage && (
           <Button variant="quiet" className="mt-4 w-full" busy={isFetchingNextPage} onClick={() => fetchNextPage()}>
-            Voir plus
+            {t('Voir plus')}
           </Button>
         )}
       </div>

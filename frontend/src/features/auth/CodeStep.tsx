@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { faArrowLeft, faCheck, faKey, faShieldHalved } from '@fortawesome/free-solid-svg-icons'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -24,18 +25,20 @@ export function CodeStep({ onBack }: { onBack: (reason?: string) => void }) {
   return (
     <form onSubmit={submitForm(send.mutate)} className="space-y-5">
       <button type="button" onClick={() => onBack()} className="flex items-center gap-2 py-1 text-sm font-semibold text-accent">
-        <Icon icon={faArrowLeft} size={14} /> Retour
+        <Icon icon={faArrowLeft} size={14} /> {t('Retour')}
       </button>
       <div>
-        <h1 className="text-3xl">Encore une étape</h1>
+        <h1 className="text-3xl">{t('Encore une étape')}</h1>
         <p className="mt-1.5 text-muted">
-          {recovery ? "Entre l'un des codes de secours que tu as gardés." : "Ouvre ton application d'authentification et entre le code de Nexus."}
+          {recovery
+            ? t("Entre l'un des codes de secours que tu as gardés.")
+            : t("Ouvre ton application d'authentification et entre le code de Nexus.")}
         </p>
       </div>
       {problem && <Notice>{problem}</Notice>}
       <Field
         key={recovery ? 'recovery' : 'app'}
-        label={recovery ? 'Code de secours' : 'Code à 6 chiffres'}
+        label={recovery ? t('Code de secours') : t('Code à 6 chiffres')}
         icon={recovery ? faKey : faShieldHalved}
         name="code"
         inputMode={recovery ? 'text' : 'numeric'}
@@ -47,7 +50,7 @@ export function CodeStep({ onBack }: { onBack: (reason?: string) => void }) {
         error={fieldErrors(send.error).code}
       />
       <Button type="submit" className="w-full" busy={send.isPending}>
-        <Icon icon={faCheck} size={16} /> Vérifier
+        <Icon icon={faCheck} size={16} /> {t('Vérifier')}
       </Button>
       <button
         type="button"
@@ -57,7 +60,7 @@ export function CodeStep({ onBack }: { onBack: (reason?: string) => void }) {
         }}
         className="py-1 text-sm font-semibold text-accent hover:underline"
       >
-        {recovery ? "Utiliser le code de l'application" : "Je n'ai pas mon téléphone"}
+        {recovery ? t("Utiliser le code de l'application") : t("Je n'ai pas mon téléphone")}
       </button>
     </form>
   )

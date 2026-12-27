@@ -25,7 +25,7 @@ class PollController extends Controller
             'options.*' => ['required', 'string', 'max:100', 'distinct:ignore_case'],
             'multiple' => ['boolean'],
             'client_id' => ['nullable', 'uuid'],
-        ], ['options.*.distinct' => 'Deux réponses sont identiques.', 'options.min' => 'Propose au moins deux réponses.']);
+        ], ['options.*.distinct' => __('Deux réponses sont identiques.'), 'options.min' => __('Propose au moins deux réponses.')]);
 
         return $this->respond($this->polls->create($conversation, $request->user(), $data), 201);
     }

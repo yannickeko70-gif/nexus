@@ -17,6 +17,7 @@ use Illuminate\Validation\ValidationException;
 
 class ConversationService
 {
+    /** Les lignes d'information (« Awa a créé le groupe ») restent en français dans la base : l'interface les traduit. */
     public function __construct(private MessageService $messages) {}
 
     /** Conversations visibles par une personne, avec son nombre de messages non lus. */
@@ -149,7 +150,7 @@ class ConversationService
 
             if (count($current) + count($new) > Conversation::MAX_MEMBERS) {
                 throw ValidationException::withMessages([
-                    'user_ids' => 'Un groupe est limité à '.Conversation::MAX_MEMBERS.' membres.',
+                    'user_ids' => __('Un groupe est limité à :max membres.', ['max' => Conversation::MAX_MEMBERS]),
                 ]);
             }
 
@@ -173,7 +174,7 @@ class ConversationService
                 return false;
             }
             if ($conversation->members()->count() >= Conversation::MAX_MEMBERS) {
-                throw ValidationException::withMessages(['invite' => 'Ce groupe est complet.']);
+                throw ValidationException::withMessages(['invite' => __('Ce groupe est complet.')]);
             }
             // Le passé du groupe reste lisible, mais ne compte pas comme « non lu ».
             $last = $conversation->messages()->max('id');
@@ -232,7 +233,7 @@ class ConversationService
                 ->wherePivot('role', 'admin')->where('users.id', '!=', $member->id)->exists();
 
             if ($role !== 'admin' && ! $otherAdmins) {
-                throw ValidationException::withMessages(['role' => 'Le groupe doit garder au moins un administrateur.']);
+                throw ValidationException::withMessages(['role' => __('Le groupe doit garder au moins un administrateur.')]);
             }
 
             $conversation->members()->updateExistingPivot($member->id, ['role' => $role]);
@@ -283,7 +284,7 @@ class ConversationService
         $others = User::whereKey($userIds)->whereKeyNot($author->id)->get();
 
         if ($others->contains(fn (User $other) => ! $author->canTalkTo($other))) {
-            throw ValidationException::withMessages(['user_ids' => "Tu ne peux pas écrire à l'une de ces personnes."]);
+            throw ValidationException::withMessages(['user_ids' => __("Tu ne peux pas écrire à l'une de ces personnes.")]);
         }
     }
 

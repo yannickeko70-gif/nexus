@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { faComments, faGear, faMoon, faPenToSquare, faSun } from '@fortawesome/free-solid-svg-icons'
 import { Link } from 'react-router-dom'
@@ -14,22 +15,22 @@ export function Rail() {
   const dark = document.documentElement.dataset.theme === 'dark'
 
   return (
-    <nav aria-label="Navigation" className="hidden w-[4.5rem] shrink-0 flex-col items-center gap-2 bg-brand py-4 text-white md:flex">
-      <Link to="/" aria-label="Nexus, accueil" className="mb-4 rounded-xl">
+    <nav aria-label={t('Navigation')} className="hidden w-[4.5rem] shrink-0 flex-col items-center gap-2 bg-brand py-4 text-white md:flex">
+      <Link to="/" aria-label={t('Nexus, accueil')} className="mb-4 rounded-xl">
         <Logo size={42} tile={false} />
       </Link>
-      <Link to="/" aria-label="Discussions" title="Discussions" className="grid size-12 place-items-center rounded-2xl bg-white/20">
+      <Link to="/" aria-label={t('Discussions')} title={t('Discussions')} className="grid size-12 place-items-center rounded-2xl bg-white/20">
         <Icon icon={faComments} size={20} />
       </Link>
-      <RailButton icon={faPenToSquare} label="Nouvelle conversation" onClick={() => openDialog('new')} />
+      <RailButton icon={faPenToSquare} label={t('Nouvelle conversation')} onClick={() => openDialog('new')} />
       <span className="flex-1" />
       <RailButton
         icon={dark ? faSun : faMoon}
-        label={dark ? 'Passer au thème clair' : 'Passer au thème sombre'}
+        label={dark ? t('Passer au thème clair') : t('Passer au thème sombre')}
         onClick={() => setTheme(dark ? 'light' : 'dark')}
       />
-      <RailButton icon={faGear} label="Réglages" onClick={() => openDialog('settings')} />
-      <button type="button" aria-label="Mon profil" title={me.name} onClick={() => openDialog('settings')} className="mt-2 rounded-2xl">
+      <RailButton icon={faGear} label={t('Réglages')} onClick={() => openDialog('settings')} />
+      <button type="button" aria-label={t('Mon profil')} title={me.name} onClick={() => openDialog('settings')} className="mt-2 rounded-2xl">
         <Avatar user={me} size={42} />
       </button>
     </nav>

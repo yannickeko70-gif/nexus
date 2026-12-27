@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { faCheckDouble, faClock } from '@fortawesome/free-solid-svg-icons'
 import { useMutation } from '@tanstack/react-query'
@@ -27,16 +28,16 @@ export function PrivacySettings({ me }: { me: Account }) {
       <div className="divide-y divide-line rounded-2xl border border-line">
         <Row
           icon={faClock}
-          title="Montrer ma présence"
-          text="Les autres voient quand tu es en ligne et ta dernière visite. Si tu coupes, tu ne vois plus non plus qui est en ligne."
+          title={t('Montrer ma présence')}
+          text={t('Les autres voient quand tu es en ligne et ta dernière visite. Si tu coupes, tu ne vois plus non plus qui est en ligne.')}
           checked={!me.hide_last_seen}
           disabled={save.isPending}
           onChange={(on) => save.mutate({ hide_last_seen: !on })}
         />
         <Row
           icon={faCheckDouble}
-          title="Confirmations de lecture"
-          text="Les coches bleues. Si tu les coupes, tu ne vois plus celles des autres non plus."
+          title={t('Confirmations de lecture')}
+          text={t('Les coches bleues. Si tu les coupes, tu ne vois plus celles des autres non plus.')}
           checked={!me.hide_read}
           disabled={save.isPending}
           onChange={(on) => save.mutate({ hide_read: !on })}

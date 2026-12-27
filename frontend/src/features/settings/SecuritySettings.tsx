@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { faEnvelope, faKey, faTrashCan, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons'
 import { useMutation } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
@@ -19,7 +20,7 @@ export function SecuritySettings({ me }: { me: Account }) {
     mutationFn: (values: object) => api.put<void>('/user/password', values),
     onSuccess: () => {
       form.current?.reset()
-      notify('Mot de passe modifié', 'success')
+      notify(t('Mot de passe modifié'), 'success')
     },
   })
   const errors = fieldErrors(password.error)
@@ -34,17 +35,23 @@ export function SecuritySettings({ me }: { me: Account }) {
       <form ref={form} onSubmit={submitForm(password.mutate)} className="space-y-4">
         {problem && <Notice>{problem}</Notice>}
         <input type="text" name="username" autoComplete="username" value={me.email} readOnly hidden />
-        <PasswordField label="Mot de passe actuel" name="current_password" autoComplete="current-password" required error={errors.current_password} />
         <PasswordField
-          label="Nouveau mot de passe"
+          label={t('Mot de passe actuel')}
+          name="current_password"
+          autoComplete="current-password"
+          required
+          error={errors.current_password}
+        />
+        <PasswordField
+          label={t('Nouveau mot de passe')}
           name="password"
           autoComplete="new-password"
           required
-          hint="8 caractères minimum."
+          hint={t('8 caractères minimum.')}
           error={errors.password}
         />
         <Button type="submit" variant="quiet" busy={password.isPending}>
-          <Icon icon={faKey} size={15} /> Changer le mot de passe
+          <Icon icon={faKey} size={15} /> {t('Changer le mot de passe')}
         </Button>
       </form>
 
@@ -52,10 +59,10 @@ export function SecuritySettings({ me }: { me: Account }) {
       <Devices />
 
       <section className="border-t border-line pt-6">
-        <h4 className="font-semibold">Supprimer mon compte</h4>
-        <p className="mt-1 mb-3 text-sm text-muted">Ton profil, tes messages et tes fichiers sont effacés pour toujours.</p>
+        <h4 className="font-semibold">{t('Supprimer mon compte')}</h4>
+        <p className="mt-1 mb-3 text-sm text-muted">{t('Ton profil, tes messages et tes fichiers sont effacés pour toujours.')}</p>
         <Button variant="danger" onClick={() => setDeleting(true)}>
-          <Icon icon={faTrashCan} size={15} /> Supprimer mon compte
+          <Icon icon={faTrashCan} size={15} /> {t('Supprimer mon compte')}
         </Button>
       </section>
 
@@ -76,20 +83,26 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
   const problem = formError(remove.error)
 
   return (
-    <Dialog title="Supprimer ton compte ?" onClose={onClose}>
+    <Dialog title={t('Supprimer ton compte ?')} onClose={onClose}>
       <form onSubmit={submitForm(remove.mutate)} className="space-y-5">
         <p className="flex gap-3 rounded-xl bg-danger/10 px-3.5 py-3 text-danger">
           <Icon icon={faTriangleExclamation} className="mt-0.5" />
-          <span>C'est définitif : on ne pourra pas récupérer tes conversations.</span>
+          <span>{t("C'est définitif : on ne pourra pas récupérer tes conversations.")}</span>
         </p>
         {problem && <Notice>{problem}</Notice>}
-        <PasswordField label="Ton mot de passe, pour confirmer" name="password" autoComplete="current-password" required error={errors.password} />
+        <PasswordField
+          label={t('Ton mot de passe, pour confirmer')}
+          name="password"
+          autoComplete="current-password"
+          required
+          error={errors.password}
+        />
         <div className="flex flex-wrap justify-end gap-3">
           <Button variant="quiet" onClick={onClose}>
-            Garder mon compte
+            {t('Garder mon compte')}
           </Button>
           <Button type="submit" variant="danger" busy={remove.isPending}>
-            Supprimer pour toujours
+            {t('Supprimer pour toujours')}
           </Button>
         </div>
       </form>

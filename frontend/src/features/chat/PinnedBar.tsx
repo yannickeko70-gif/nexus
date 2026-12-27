@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { faThumbtack, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { useNavigate } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
@@ -18,15 +19,15 @@ export function PinnedBar({ message, canUnpin, onUnpin }: { message: Message; ca
       >
         <Icon icon={faThumbtack} size={14} className="text-accent" />
         <span className="min-w-0 text-sm">
-          <span className="block font-semibold text-accent">Message épinglé</span>
+          <span className="block font-semibold text-accent">{t('Message épinglé')}</span>
           <span className="block truncate">
-            <span className="text-muted">{message.user.name} : </span>
+            <span className="text-muted">{t('{0} :', message.user.name)} </span>
             {messagePreview(message)}
           </span>
         </span>
       </button>
       {canUnpin && (
-        <IconButton label="Désépingler le message" onClick={onUnpin} className="text-muted hover:bg-sunken">
+        <IconButton label={t('Désépingler le message')} onClick={onUnpin} className="text-muted hover:bg-sunken">
           <Icon icon={faXmark} size={16} />
         </IconButton>
       )}

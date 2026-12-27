@@ -1,3 +1,4 @@
+import { t, plural } from '../../i18n'
 import { faArrowLeft, faBellSlash, faCircleInfo, faFileArrowUp, faHourglassHalf, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from '../../components/Icon'
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
@@ -26,8 +27,8 @@ export function EmptyChat() {
   return (
     <div className="grid h-full place-content-center justify-items-center gap-4 p-8 text-center">
       <Logo size={72} />
-      <h2 className="text-2xl">À qui veux-tu parler ?</h2>
-      <p className="max-w-xs text-muted">Ouvre une conversation dans la liste, ou commences-en une nouvelle.</p>
+      <h2 className="text-2xl">{t('À qui veux-tu parler ?')}</h2>
+      <p className="max-w-xs text-muted">{t('Ouvre une conversation dans la liste, ou commences-en une nouvelle.')}</p>
     </div>
   )
 }
@@ -37,14 +38,14 @@ export function ChatPage() {
   const { data: conversations, isPending } = useConversations()
   const conversation = conversations?.find((item) => item.id === id)
 
-  if (isPending) return <p className="grid h-full place-items-center text-muted">Chargement…</p>
+  if (isPending) return <p className="grid h-full place-items-center text-muted">{t('Chargement…')}</p>
   if (!conversation) {
     return (
       <div className="grid h-full place-content-center justify-items-center gap-3 p-8 text-center">
-        <h2 className="text-2xl">Conversation introuvable</h2>
-        <p className="text-muted">Elle n'existe plus, ou tu n'en fais plus partie.</p>
+        <h2 className="text-2xl">{t('Conversation introuvable')}</h2>
+        <p className="text-muted">{t("Elle n'existe plus, ou tu n'en fais plus partie.")}</p>
         <Link to="/" className="font-semibold text-accent underline underline-offset-4">
-          Revenir aux conversations
+          {t('Revenir aux conversations')}
         </Link>
       </div>
     )
@@ -150,7 +151,7 @@ function Chat({ conversation }: { conversation: Conversation }) {
         {dragging && (
           <div className="pointer-events-none absolute inset-3 z-20 grid place-items-center rounded-2xl border-2 border-dashed border-accent bg-surface/95">
             <p className="flex items-center gap-3 font-display text-2xl font-semibold">
-              <Icon icon={faFileArrowUp} size={24} className="text-accent" /> Dépose tes fichiers ici
+              <Icon icon={faFileArrowUp} size={24} className="text-accent" /> {t('Dépose tes fichiers ici')}
             </p>
           </div>
         )}
@@ -165,9 +166,9 @@ function Chat({ conversation }: { conversation: Conversation }) {
       {toForward && <ForwardDialog message={toForward} meId={me.id} onClose={() => setToForward(null)} />}
       {toDelete && (
         <Confirm
-          title="Supprimer ce message ?"
-          text="Il disparaîtra pour tout le monde, avec ses fichiers. Cette action est définitive."
-          action="Supprimer"
+          title={t('Supprimer ce message ?')}
+          text={t('Il disparaîtra pour tout le monde, avec ses fichiers. Cette action est définitive.')}
+          action={t('Supprimer')}
           onConfirm={() => remove(toDelete)}
           onClose={() => setToDelete(null)}
         />
@@ -196,21 +197,21 @@ function Header({ conversation, meId, panel, onToggle }: HeaderProps) {
     return () => clearInterval(timer)
   }, [])
 
-  const membersCount = `${conversation.members.length} membre${conversation.members.length > 1 ? 's' : ''}`
+  const membersCount = plural(conversation.members.length, '{0} membre', '{0} membres')
   let status: string
-  if (other?.is_demo) status = 'Contact de démonstration'
-  else if (other) status = online.has(other.id) ? 'En ligne' : formatLastSeen(other.last_seen_at && (lastSeen ?? other.last_seen_at))
-  else status = onlineCount > 0 ? `${membersCount}, ${onlineCount} en ligne` : membersCount
+  if (other?.is_demo) status = t('Contact de démonstration')
+  else if (other) status = online.has(other.id) ? t('En ligne') : formatLastSeen(other.last_seen_at && (lastSeen ?? other.last_seen_at))
+  else status = onlineCount > 0 ? t('{0}, {1} en ligne', membersCount, onlineCount) : membersCount
 
   return (
     <header className="flex items-center gap-3 border-b border-line bg-surface px-3 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 md:px-5">
-      <Link to="/" aria-label="Revenir aux conversations" className="grid size-10 place-items-center rounded-lg hover:bg-sunken md:hidden">
+      <Link to="/" aria-label={t('Revenir aux conversations')} className="grid size-10 place-items-center rounded-lg hover:bg-sunken md:hidden">
         <Icon icon={faArrowLeft} size={21} />
       </Link>
       <button
         type="button"
         onClick={() => onToggle('details')}
-        aria-label="Voir les informations"
+        aria-label={t('Voir les informations')}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left"
       >
         <ConversationAvatar conversation={conversation} meId={meId} size={42} />
@@ -218,15 +219,20 @@ function Header({ conversation, meId, panel, onToggle }: HeaderProps) {
           <span className="flex items-center gap-2 text-lg leading-tight font-bold tracking-tight">
             <span className="truncate">{conversationTitle(conversation, meId)}</span>
             {conversation.message_ttl && (
-              <Icon icon={faHourglassHalf} size={13} label={`Messages éphémères : ${ttlLabel(conversation.message_ttl)}`} className="text-muted" />
+              <Icon
+                icon={faHourglassHalf}
+                size={13}
+                label={t('Messages éphémères : {0}', ttlLabel(conversation.message_ttl))}
+                className="text-muted"
+              />
             )}
-            {conversation.muted && <Icon icon={faBellSlash} size={13} label="En sourdine" className="text-muted" />}
+            {conversation.muted && <Icon icon={faBellSlash} size={13} label={t('En sourdine')} className="text-muted" />}
           </span>
           <span className={`block truncate text-sm ${status === 'En ligne' ? 'font-medium text-accent' : 'text-muted'}`}>{status}</span>
         </span>
       </button>
       <IconButton
-        label="Rechercher dans la conversation"
+        label={t('Rechercher dans la conversation')}
         aria-expanded={panel === 'search'}
         onClick={() => onToggle('search')}
         className={panel === 'search' ? 'bg-accent/12 text-accent' : 'text-muted hover:bg-sunken'}
@@ -234,7 +240,7 @@ function Header({ conversation, meId, panel, onToggle }: HeaderProps) {
         <Icon icon={faMagnifyingGlass} size={18} />
       </IconButton>
       <IconButton
-        label="Informations"
+        label={t('Informations')}
         aria-expanded={panel === 'details'}
         onClick={() => onToggle('details')}
         className={panel === 'details' ? 'bg-accent/12 text-accent' : 'text-muted hover:bg-sunken'}

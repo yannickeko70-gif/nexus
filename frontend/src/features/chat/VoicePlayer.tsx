@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { faPause, faPlay } from '@fortawesome/free-solid-svg-icons'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Icon } from '../../components/Icon'
@@ -37,7 +38,7 @@ export function VoicePlayer({ file, own }: { file: Attachment; own: boolean }) {
   const load = async () => {
     if (audio.current) return audio.current
     const response = await fetch(file.url, { credentials: 'include' })
-    if (!response.ok) throw new Error('Message vocal introuvable')
+    if (!response.ok) throw new Error(t('Message vocal introuvable'))
     const element = new Audio(URL.createObjectURL(await response.blob()))
     element.onplay = () => setPlaying(true)
     element.onpause = () => setPlaying(false)
@@ -58,7 +59,7 @@ export function VoicePlayer({ file, own }: { file: Attachment; own: boolean }) {
       playing = element
       await element.play()
     } catch {
-      notify("Ce message vocal n'a pas pu être lu.")
+      notify(t("Ce message vocal n'a pas pu être lu."))
     }
   }
 
@@ -74,7 +75,7 @@ export function VoicePlayer({ file, own }: { file: Attachment; own: boolean }) {
     <div className="flex w-64 max-w-full items-center gap-3 px-2.5 pt-2.5">
       <button
         type="button"
-        aria-label={isPlaying ? 'Mettre en pause' : `Écouter le message vocal, ${formatDuration(duration)}`}
+        aria-label={isPlaying ? t('Mettre en pause') : t('Écouter le message vocal, {0}', formatDuration(duration))}
         onClick={() => void play()}
         className="tile grid size-11 shrink-0 place-items-center bg-brand text-white hover:bg-brand-deep"
       >

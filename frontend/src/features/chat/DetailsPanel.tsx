@@ -1,3 +1,4 @@
+import { t, plural } from '../../i18n'
 import { useMutation } from '@tanstack/react-query'
 import {
   faAlignLeft,
@@ -99,12 +100,12 @@ export function DetailsPanel({
 
   return (
     <aside
-      aria-label="Informations"
+      aria-label={t('Informations')}
       className="fixed inset-0 z-30 flex flex-col overflow-y-auto border-l border-line bg-surface lg:static lg:w-80 lg:shrink-0"
     >
       <header className="flex items-center justify-between px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
-        <h2 className="text-lg">Informations</h2>
-        <IconButton label="Fermer" onClick={onClose} className="text-muted hover:bg-sunken">
+        <h2 className="text-lg">{t('Informations')}</h2>
+        <IconButton label={t('Fermer')} onClick={onClose} className="text-muted hover:bg-sunken">
           <Icon icon={faXmark} size={20} />
         </IconButton>
       </header>
@@ -116,10 +117,12 @@ export function DetailsPanel({
             <p className="font-display text-xl font-semibold">{conversationTitle(conversation, me.id)}</p>
             {other && <p className="text-muted">@{other.username}</p>}
           </div>
-          {(other?.bio ?? conversation.description) && <p className="break-words whitespace-pre-line">{other?.bio ?? conversation.description}</p>}
+          {(other?.bio ?? conversation.description) && (
+            <p className="break-words whitespace-pre-line">{other?.is_demo ? t(other.bio ?? '') : (other?.bio ?? conversation.description)}</p>
+          )}
           {canManage && (
             <Button variant="quiet" onClick={() => setEditing(true)}>
-              <Icon icon={faPen} size={14} /> Modifier le groupe
+              <Icon icon={faPen} size={14} /> {t('Modifier le groupe')}
             </Button>
           )}
         </div>
@@ -131,17 +134,17 @@ export function DetailsPanel({
             className="flex min-h-13 w-full items-center gap-3 rounded-t-2xl px-3.5 text-left hover:bg-sunken"
           >
             <Icon icon={faImages} size={16} className="text-muted" />
-            <span className="flex-1 font-medium">Médias partagés</span>
+            <span className="flex-1 font-medium">{t('Médias partagés')}</span>
             <Icon icon={faChevronRight} size={13} className="text-muted" />
           </button>
           <button type="button" onClick={() => setStyling(true)} className="flex min-h-13 w-full items-center gap-3 px-3.5 text-left hover:bg-sunken">
             <Icon icon={faPalette} size={16} className="text-muted" />
-            <span className="flex-1 font-medium">Couleur et fond</span>
+            <span className="flex-1 font-medium">{t('Couleur et fond')}</span>
             <span data-chat-theme={conversation.theme} className="tile size-5 bg-brand" />
           </button>
           <label className="flex items-center gap-3 px-3.5 py-3">
             <Icon icon={faHourglassHalf} size={16} className="text-muted" />
-            <span className="min-w-0 flex-1 font-medium">Messages éphémères</span>
+            <span className="min-w-0 flex-1 font-medium">{t('Messages éphémères')}</span>
             {canOrganize ? (
               <select
                 value={conversation.message_ttl ?? ''}
@@ -161,9 +164,9 @@ export function DetailsPanel({
           </label>
           <div className="flex items-center gap-3 px-3.5 py-3">
             <Icon icon={faThumbtack} size={16} className="text-muted" />
-            <span className="flex-1 font-medium">Épingler en haut</span>
+            <span className="flex-1 font-medium">{t('Épingler en haut')}</span>
             <Switch
-              label="Épingler la conversation"
+              label={t('Épingler la conversation')}
               checked={conversation.pinned}
               disabled={settings.isPending}
               onChange={(pinned) => settings.mutate({ pinned })}
@@ -171,39 +174,39 @@ export function DetailsPanel({
           </div>
           <label className="flex items-center gap-3 px-3.5 py-3">
             <Icon icon={conversation.muted ? faBellSlash : faBell} size={16} className="text-muted" />
-            <span className="min-w-0 flex-1 truncate font-medium">Alertes</span>
+            <span className="min-w-0 flex-1 truncate font-medium">{t('Alertes')}</span>
             <select
               value={conversation.muted ? 'muted' : 'off'}
               disabled={settings.isPending}
               onChange={(event) => settings.mutate({ mute: event.target.value })}
               className="w-32 shrink-0 rounded-lg border border-line bg-surface px-2 py-1.5 text-sm"
             >
-              <option value="off">Activées</option>
-              {conversation.muted && <option value="muted">En sourdine</option>}
-              <option value="8h">Couper 8 heures</option>
-              <option value="1w">Couper 1 semaine</option>
-              <option value="always">Couper toujours</option>
+              <option value="off">{t('Activées')}</option>
+              {conversation.muted && <option value="muted">{t('En sourdine')}</option>}
+              <option value="8h">{t('Couper 8 heures')}</option>
+              <option value="1w">{t('Couper 1 semaine')}</option>
+              <option value="always">{t('Couper toujours')}</option>
             </select>
           </label>
         </section>
 
         {other && !other.is_demo && conversation.write_block !== 'blocked_by_me' && (
           <Button variant="danger" className="w-full" busy={block.isPending} onClick={() => setBlocking(true)}>
-            <Icon icon={faBan} size={16} /> Bloquer {firstName(other)}
+            <Icon icon={faBan} size={16} /> {t('Bloquer {0}', firstName(other))}
           </Button>
         )}
 
         {conversation.type === 'group' && (
           <section>
-            <h3 className="mb-2 font-semibold">{conversation.members.length} membres</h3>
+            <h3 className="mb-2 font-semibold">{plural(conversation.members.length, '{0} membre', '{0} membres')}</h3>
             {canManage && (
               <div className="mb-3 space-y-2">
                 <Button variant="quiet" className="w-full" onClick={() => setAdding(true)}>
-                  <Icon icon={faUserPlus} size={17} /> Ajouter des membres
+                  <Icon icon={faUserPlus} size={17} /> {t('Ajouter des membres')}
                 </Button>
                 {!me.is_guest && (
                   <Button variant="quiet" className="w-full" onClick={() => setInviting(true)}>
-                    <Icon icon={faQrcode} size={17} /> Lien et QR code d'invitation
+                    <Icon icon={faQrcode} size={17} /> {t("Lien et QR code d'invitation")}
                   </Button>
                 )}
               </div>
@@ -213,16 +216,20 @@ export function DetailsPanel({
                 <li key={member.id} className="flex items-center gap-3 py-1">
                   <Avatar user={member} size={38} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{member.id === me.id ? `${member.name} (toi)` : member.name}</span>
+                    <span className="block truncate font-medium">{member.id === me.id ? t('{0} (toi)', member.name) : member.name}</span>
                     <span className="block text-sm text-muted">
-                      {[member.role === 'admin' && 'Administrateur', online.has(member.id) && 'En ligne'].filter(Boolean).join(', ') ||
+                      {[member.role === 'admin' && t('Administrateur'), online.has(member.id) && t('En ligne')].filter(Boolean).join(', ') ||
                         `@${member.username}`}
                     </span>
                   </span>
                   {canManage && member.id !== me.id && (
                     <span className="flex">
                       <IconButton
-                        label={member.role === 'admin' ? `Retirer le rôle d'administrateur à ${member.name}` : `Nommer ${member.name} administrateur`}
+                        label={
+                          member.role === 'admin'
+                            ? t("Retirer le rôle d'administrateur à {0}", member.name)
+                            : t('Nommer {0} administrateur', member.name)
+                        }
                         disabled={setRole.isPending}
                         onClick={() => setRole.mutate(member)}
                         className="text-muted hover:bg-sunken"
@@ -230,7 +237,7 @@ export function DetailsPanel({
                         {member.role === 'admin' ? <Icon icon={faUserLarge} size={18} /> : <Icon icon={faUserShield} size={18} />}
                       </IconButton>
                       <IconButton
-                        label={`Retirer ${member.name} du groupe`}
+                        label={t('Retirer {0} du groupe', member.name)}
                         onClick={() => setToRemove(member)}
                         className="text-danger hover:bg-danger/10"
                       >
@@ -246,7 +253,7 @@ export function DetailsPanel({
               className="mt-6 w-full"
               onClick={() => setToRemove(conversation.members.find((member) => member.id === me.id) ?? null)}
             >
-              <Icon icon={faRightFromBracket} size={18} aria-hidden="true" /> Quitter le groupe
+              <Icon icon={faRightFromBracket} size={18} aria-hidden="true" /> {t('Quitter le groupe')}
             </Button>
           </section>
         )}
@@ -258,22 +265,28 @@ export function DetailsPanel({
       {adding && <AddMembersDialog conversation={conversation} onClose={() => setAdding(false)} />}
       {blocking && other && (
         <Confirm
-          title={`Bloquer ${other.name} ?`}
-          text="Vous ne pourrez plus vous écrire, et cette personne ne te trouvera plus dans la recherche. Elle ne sera pas prévenue. Tu peux la débloquer à tout moment."
-          action="Bloquer"
+          title={t('Bloquer {0} ?', other.name)}
+          text={t(
+            'Vous ne pourrez plus vous écrire, et cette personne ne te trouvera plus dans la recherche. Elle ne sera pas prévenue. Tu peux la débloquer à tout moment.',
+          )}
+          action={t('Bloquer')}
           onConfirm={() => block.mutate()}
           onClose={() => setBlocking(false)}
         />
       )}
       {toRemove && (
         <Confirm
-          title={leaving ? 'Quitter le groupe ?' : `Retirer ${toRemove.name} ?`}
+          title={leaving ? t('Quitter le groupe ?') : t('Retirer {0} ?', toRemove.name)}
           text={
             leaving
-              ? "Tu n'auras plus accès aux messages. Un administrateur devra t'ajouter de nouveau pour que tu reviennes."
-              : `Cette personne n'aura plus accès aux messages du groupe.${conversation.invite_token ? " Le lien d'invitation sera changé pour qu'elle ne puisse pas revenir avec." : ''}`
+              ? t("Tu n'auras plus accès aux messages. Un administrateur devra t'ajouter de nouveau pour que tu reviennes.")
+              : conversation.invite_token
+                ? t(
+                    "Cette personne n'aura plus accès aux messages du groupe. Le lien d'invitation sera changé pour qu'elle ne puisse pas revenir avec.",
+                  )
+                : t("Cette personne n'aura plus accès aux messages du groupe.")
           }
-          action={leaving ? 'Quitter' : 'Retirer'}
+          action={leaving ? t('Quitter') : t('Retirer')}
           onConfirm={() => remove.mutate(toRemove)}
           onClose={() => setToRemove(null)}
         />
@@ -287,7 +300,7 @@ function EditGroupDialog({ conversation, meId, onClose }: { conversation: Conver
     mutationFn: (values: object) => api.patch<Conversation>(`/conversations/${conversation.id}`, values),
     onSuccess: (updated) => {
       putConversation(updated)
-      notify('Groupe mis à jour', 'success')
+      notify(t('Groupe mis à jour'), 'success')
       onClose()
     },
   })
@@ -295,17 +308,17 @@ function EditGroupDialog({ conversation, meId, onClose }: { conversation: Conver
   const problem = formError(save.error)
 
   return (
-    <Dialog title="Modifier le groupe" onClose={onClose}>
+    <Dialog title={t('Modifier le groupe')} onClose={onClose}>
       <form onSubmit={submitForm(save.mutate)} className="space-y-4">
         {problem && <Notice>{problem}</Notice>}
         <div className="flex items-center gap-4">
           <ConversationAvatar conversation={conversation} meId={meId} size={72} />
           <PhotoButton url={`/conversations/${conversation.id}/avatar`} onSaved={putConversation}>
-            <Icon icon={faCamera} size={16} /> Changer la photo
+            <Icon icon={faCamera} size={16} /> {t('Changer la photo')}
           </PhotoButton>
         </div>
         <Field
-          label="Nom du groupe"
+          label={t('Nom du groupe')}
           icon={faUserGroup}
           name="name"
           defaultValue={conversation.name ?? ''}
@@ -314,16 +327,16 @@ function EditGroupDialog({ conversation, meId, onClose }: { conversation: Conver
           error={errors.name}
         />
         <Field
-          label="Description"
+          label={t('Description')}
           icon={faAlignLeft}
           name="description"
           defaultValue={conversation.description ?? ''}
           maxLength={300}
-          placeholder="De quoi parle ce groupe ?"
+          placeholder={t('De quoi parle ce groupe ?')}
           error={errors.description}
         />
         <Button type="submit" className="w-full" busy={save.isPending}>
-          <Icon icon={faCheck} size={16} /> Enregistrer
+          <Icon icon={faCheck} size={16} /> {t('Enregistrer')}
         </Button>
       </form>
     </Dialog>
@@ -342,7 +355,7 @@ function AddMembersDialog({ conversation, onClose }: { conversation: Conversatio
   })
 
   return (
-    <Dialog title="Ajouter des membres" onClose={onClose}>
+    <Dialog title={t('Ajouter des membres')} onClose={onClose}>
       <PeoplePicker
         selected={selected}
         excluded={conversation.members.map((member) => member.id)}
@@ -351,7 +364,7 @@ function AddMembersDialog({ conversation, onClose }: { conversation: Conversatio
         }
       />
       <Button className="mt-4 w-full" busy={add.isPending} disabled={selected.length === 0} onClick={() => add.mutate()}>
-        <Icon icon={faUserPlus} size={16} /> Ajouter au groupe
+        <Icon icon={faUserPlus} size={16} /> {t('Ajouter au groupe')}
       </Button>
     </Dialog>
   )

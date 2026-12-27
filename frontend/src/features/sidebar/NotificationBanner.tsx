@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { faBell, faMobileScreen, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { useEffect, useState } from 'react'
 import { Icon } from '../../components/Icon'
@@ -39,7 +40,7 @@ export function NotificationBanner({ publicKey }: { publicKey: string }) {
     try {
       const next = await enablePush(publicKey)
       setState(next)
-      if (next === 'on') notify('Notifications activées', 'success')
+      if (next === 'on') notify(t('Notifications activées'), 'success')
     } catch (error) {
       notifyError(error)
     }
@@ -51,19 +52,19 @@ export function NotificationBanner({ publicKey }: { publicKey: string }) {
       <div className="min-w-0 flex-1 text-sm">
         {state === 'off' ? (
           <>
-            <p className="font-medium">Reçois tes messages même quand Nexus est fermé.</p>
+            <p className="font-medium">{t('Reçois tes messages même quand Nexus est fermé.')}</p>
             <button type="button" onClick={activate} className="mt-1 py-1 font-bold text-accent hover:underline">
-              Activer les notifications
+              {t('Activer les notifications')}
             </button>
           </>
         ) : (
           <p>
-            <strong className="font-semibold">Pour être prévenu sur ton iPhone :</strong> touche Partager, puis « Sur l'écran d'accueil », et ouvre
-            Nexus depuis son icône.
+            <strong className="font-semibold">{t('Pour être prévenu sur ton iPhone :')}</strong>{' '}
+            {t("touche Partager, puis « Sur l'écran d'accueil », et ouvre Nexus depuis son icône.")}
           </p>
         )}
       </div>
-      <IconButton label="Plus tard" onClick={dismiss} className="-mt-1.5 text-muted">
+      <IconButton label={t('Plus tard')} onClick={dismiss} className="-mt-1.5 text-muted">
         <Icon icon={faXmark} size={16} />
       </IconButton>
     </div>

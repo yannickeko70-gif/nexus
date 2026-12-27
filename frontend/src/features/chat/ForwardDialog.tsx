@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { useMutation } from '@tanstack/react-query'
 import { faCheck, faMagnifyingGlass, faShare } from '@fortawesome/free-solid-svg-icons'
 import { useState } from 'react'
@@ -22,7 +23,7 @@ export function ForwardDialog({ message, meId, onClose }: { message: Message; me
     mutationFn: () => api.post<Message[]>(`/messages/${message.id}/forward`, { conversation_ids: selected }),
     onSuccess: (sent) => {
       sent.forEach((item) => addMessage(item, meId))
-      notify('Message transféré', 'success')
+      notify(t('Message transféré'), 'success')
       onClose()
     },
     onError: notifyError,
@@ -31,21 +32,21 @@ export function ForwardDialog({ message, meId, onClose }: { message: Message; me
   const toggle = (id: number) => {
     if (selected.includes(id)) setSelected(selected.filter((item) => item !== id))
     else if (selected.length < MAX) setSelected([...selected, id])
-    else notify(`Tu peux choisir ${MAX} conversations à la fois.`)
+    else notify(t('Tu peux choisir {0} conversations à la fois.', MAX))
   }
 
   return (
-    <Dialog title="Transférer à…" onClose={onClose}>
+    <Dialog title={t('Transférer à…')} onClose={onClose}>
       <p className="mb-4 line-clamp-2 rounded-xl bg-sunken px-3.5 py-2.5 text-sm text-muted">{messagePreview(message)}</p>
       <Field
-        label="Chercher une conversation"
+        label={t('Chercher une conversation')}
         icon={faMagnifyingGlass}
         type="search"
         value={text}
         onChange={(event) => setText(event.target.value)}
       />
       <ul className="mt-3 h-64 overflow-y-auto">
-        {visible.length === 0 && <li className="py-3 text-muted">Aucune conversation ne correspond.</li>}
+        {visible.length === 0 && <li className="py-3 text-muted">{t('Aucune conversation ne correspond.')}</li>}
         {visible.map((item) => {
           const isSelected = selected.includes(item.id)
           return (
@@ -69,7 +70,7 @@ export function ForwardDialog({ message, meId, onClose }: { message: Message; me
         })}
       </ul>
       <Button className="mt-4 w-full" busy={forward.isPending} disabled={selected.length === 0} onClick={() => forward.mutate()}>
-        <Icon icon={faShare} size={16} /> Transférer
+        <Icon icon={faShare} size={16} /> {t('Transférer')}
       </Button>
     </Dialog>
   )

@@ -1,3 +1,4 @@
+import { LOCALES, locale, setLocale, t } from '../../i18n'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import {
   faArrowLeft,
@@ -25,37 +26,57 @@ import { ProfileSettings } from './ProfileSettings'
 import { SecuritySettings } from './SecuritySettings'
 
 const THEMES: { value: Theme; label: string; icon: IconDefinition }[] = [
-  { value: 'system', label: 'Automatique', icon: faCircleHalfStroke },
-  { value: 'light', label: 'Clair', icon: faSun },
-  { value: 'dark', label: 'Sombre', icon: faMoon },
+  { value: 'system', label: t('Automatique'), icon: faCircleHalfStroke },
+  { value: 'light', label: t('Clair'), icon: faSun },
+  { value: 'dark', label: t('Sombre'), icon: faMoon },
 ]
 
 type Section = { id: string; label: string; summary: string; icon: IconDefinition; render: (me: Account) => ReactNode; guests?: boolean }
 
 const SECTIONS: Section[] = [
-  { id: 'profile', label: 'Profil', summary: 'Ta photo, ton nom, ta bio', icon: faUser, guests: true, render: (me) => <ProfileSettings me={me} /> },
+  {
+    id: 'profile',
+    label: t('Profil'),
+    summary: t('Ta photo, ton nom, ta bio'),
+    icon: faUser,
+    guests: true,
+    render: (me) => <ProfileSettings me={me} />,
+  },
   {
     id: 'notifications',
-    label: 'Notifications',
-    summary: 'Être prévenu sur cet appareil',
+    label: t('Notifications'),
+    summary: t('Être prévenu sur cet appareil'),
     icon: faBell,
     render: (me) => (
       <>
         <DeviceSettings publicKey={me.push_key} />
         {!me.push_key && (
-          <EmptyState icon={faBell} title="Notifications indisponibles">
-            Elles ne sont pas encore activées sur ce serveur.
+          <EmptyState icon={faBell} title={t('Notifications indisponibles')}>
+            {t('Elles ne sont pas encore activées sur ce serveur.')}
           </EmptyState>
         )}
       </>
     ),
   },
-  { id: 'appearance', label: 'Apparence', summary: 'Thème clair ou sombre', icon: faPalette, guests: true, render: () => <Appearance /> },
-  { id: 'privacy', label: 'Confidentialité', summary: 'Ce que les autres voient de toi', icon: faEye, render: (me) => <PrivacySettings me={me} /> },
+  {
+    id: 'appearance',
+    label: t('Apparence et langue'),
+    summary: t('Thème clair ou sombre, français ou anglais'),
+    icon: faPalette,
+    guests: true,
+    render: () => <Appearance />,
+  },
+  {
+    id: 'privacy',
+    label: t('Confidentialité'),
+    summary: t('Ce que les autres voient de toi'),
+    icon: faEye,
+    render: (me) => <PrivacySettings me={me} />,
+  },
   {
     id: 'security',
-    label: 'Sécurité',
-    summary: 'Mot de passe, appareils et compte',
+    label: t('Sécurité'),
+    summary: t('Mot de passe, appareils et compte'),
     icon: faShieldHalved,
     render: (me) => <SecuritySettings me={me} />,
   },
@@ -70,7 +91,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const section = sections.find((item) => item.id === openId) ?? sections[0]
 
   return (
-    <Dialog title="Réglages" onClose={onClose} wide>
+    <Dialog title={t('Réglages')} onClose={onClose} wide>
       <div className="sm:grid sm:min-h-[28rem] sm:grid-cols-[13.5rem_1fr] sm:gap-7">
         <div className={`flex-col sm:flex ${openId ? 'hidden' : 'flex'}`}>
           <div className="mb-3 flex items-center gap-3 rounded-2xl bg-sunken p-3">
@@ -80,7 +101,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
               <span className="block truncate text-sm text-muted">@{me.username}</span>
             </span>
           </div>
-          <nav aria-label="Rubriques des réglages" className="space-y-0.5">
+          <nav aria-label={t('Rubriques des réglages')} className="space-y-0.5">
             {sections.map((item) => (
               <button
                 key={item.id}
@@ -99,13 +120,13 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             ))}
           </nav>
           <Button variant="danger" className="mt-6 w-full sm:mt-auto" busy={signOut.isPending} onClick={() => signOut.mutate()}>
-            <Icon icon={faRightFromBracket} size={16} /> {me.is_guest ? 'Quitter la démo' : 'Se déconnecter'}
+            <Icon icon={faRightFromBracket} size={16} /> {me.is_guest ? t('Quitter la démo') : t('Se déconnecter')}
           </Button>
         </div>
 
         <section aria-label={section.label} className={`min-w-0 sm:block ${openId ? '' : 'hidden'}`}>
           <header className="mb-5 flex items-center gap-1">
-            <IconButton label="Revenir aux rubriques" onClick={() => setOpenId(null)} className="-ml-2 text-muted hover:bg-sunken sm:hidden">
+            <IconButton label={t('Revenir aux rubriques')} onClick={() => setOpenId(null)} className="-ml-2 text-muted hover:bg-sunken sm:hidden">
               <Icon icon={faArrowLeft} />
             </IconButton>
             <h3 className="text-lg font-bold tracking-tight">{section.label}</h3>
@@ -120,22 +141,42 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
 function Appearance() {
   const theme = useUi((state) => state.theme)
   return (
-    <fieldset>
-      <legend className="mb-3 text-muted">Choisis ce qui repose le plus tes yeux. « Automatique » suit ton appareil.</legend>
-      <div className="grid grid-cols-3 gap-2">
-        {THEMES.map(({ value, label, icon }) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={theme === value}
-            onClick={() => setTheme(value)}
-            className={`flex flex-col items-center gap-2 rounded-2xl border px-2 py-4 text-sm font-semibold ${theme === value ? 'border-accent bg-accent/10 text-accent' : 'border-line text-muted hover:bg-sunken'}`}
-          >
-            <Icon icon={icon} size={20} />
-            {label}
-          </button>
-        ))}
-      </div>
-    </fieldset>
+    <>
+      <fieldset>
+        <legend className="mb-3 text-muted">{t('Choisis ce qui repose le plus tes yeux. « Automatique » suit ton appareil.')}</legend>
+        <div className="grid grid-cols-3 gap-2">
+          {THEMES.map(({ value, label, icon }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={theme === value}
+              onClick={() => setTheme(value)}
+              className={`flex flex-col items-center gap-2 rounded-2xl border px-2 py-4 text-sm font-semibold ${theme === value ? 'border-accent bg-accent/10 text-accent' : 'border-line text-muted hover:bg-sunken'}`}
+            >
+              <Icon icon={icon} size={20} />
+              {label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="mt-7">
+        <legend className="mb-1 font-semibold">{t('Langue')}</legend>
+        <p className="mb-3 text-sm text-muted">{t('La page se recharge pour changer de langue.')}</p>
+        <div className="grid grid-cols-2 gap-2">
+          {LOCALES.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              lang={value}
+              aria-pressed={locale === value}
+              onClick={() => setLocale(value)}
+              className={`min-h-12 rounded-2xl border px-3 font-semibold ${locale === value ? 'border-accent bg-accent/10 text-accent' : 'border-line text-muted hover:bg-sunken'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+    </>
   )
 }

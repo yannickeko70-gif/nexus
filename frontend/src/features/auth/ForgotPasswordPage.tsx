@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { faArrowLeft, faCheck, faEnvelope, faKey, faPaperPlane } from '@fortawesome/free-solid-svg-icons'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -70,16 +71,16 @@ export function ForgotPasswordPage() {
   return (
     <AuthLayout>
       <Link to="/connexion" className="mb-6 inline-flex items-center gap-2 py-1 text-sm font-semibold text-accent hover:underline">
-        <Icon icon={faArrowLeft} size={14} /> Retour à la connexion
+        <Icon icon={faArrowLeft} size={14} /> {t('Retour à la connexion')}
       </Link>
 
       {step === 'email' && (
         <form onSubmit={onSubmit(sendCode)} className="space-y-5" noValidate>
-          <h1 className="text-3xl">Ça arrive à tout le monde</h1>
-          <p className="text-muted">Donne-nous l'adresse e-mail de ton compte, on t'envoie un code à 6 chiffres.</p>
+          <h1 className="text-3xl">{t('Ça arrive à tout le monde')}</h1>
+          <p className="text-muted">{t("Donne-nous l'adresse e-mail de ton compte, on t'envoie un code à 6 chiffres.")}</p>
           {general && <Notice>{general}</Notice>}
           <Field
-            label="Adresse e-mail"
+            label={t('Adresse e-mail')}
             icon={faEnvelope}
             type="email"
             autoComplete="email"
@@ -90,21 +91,21 @@ export function ForgotPasswordPage() {
             error={fields.email}
           />
           <Button type="submit" busy={busy} disabled={!email.trim()} className="w-full">
-            <Icon icon={faPaperPlane} size={16} /> Recevoir le code
+            <Icon icon={faPaperPlane} size={16} /> {t('Recevoir le code')}
           </Button>
         </form>
       )}
 
       {step === 'code' && (
         <form onSubmit={onSubmit(() => verify(code))} className="space-y-5" noValidate>
-          <h1 className="text-3xl">Regarde tes e-mails</h1>
+          <h1 className="text-3xl">{t('Regarde tes e-mails')}</h1>
           <p className="text-muted">
-            Si un compte existe pour <strong className="font-semibold break-all text-ink">{email}</strong>, un code vient d'y être envoyé. Il est
-            valable 10 minutes. Regarde aussi dans les courriers indésirables.
+            {t('Si un compte existe pour')} <strong className="font-semibold break-all text-ink">{email}</strong>
+            {t(", un code vient d'y être envoyé. Il est valable 10 minutes. Regarde aussi dans les courriers indésirables.")}
           </p>
           {general && <Notice>{general}</Notice>}
           <Field
-            label="Code à 6 chiffres"
+            label={t('Code à 6 chiffres')}
             inputMode="numeric"
             autoComplete="one-time-code"
             className="field py-3 text-center text-2xl font-bold tracking-[0.4em] sm:text-2xl"
@@ -119,14 +120,14 @@ export function ForgotPasswordPage() {
             }}
           />
           <Button type="submit" busy={busy} disabled={code.length !== 6} className="w-full">
-            <Icon icon={faCheck} size={16} /> Vérifier le code
+            <Icon icon={faCheck} size={16} /> {t('Vérifier le code')}
           </Button>
           <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm font-semibold">
             <button type="button" disabled={wait > 0 || busy} onClick={sendCode} className="py-1 text-accent disabled:text-muted">
-              {wait > 0 ? `Renvoyer le code dans ${wait} s` : 'Renvoyer le code'}
+              {wait > 0 ? t('Renvoyer le code dans {0} s', wait) : t('Renvoyer le code')}
             </button>
             <button type="button" onClick={() => setStep('email')} className="py-1 text-accent">
-              Changer d'adresse
+              {t("Changer d'adresse")}
             </button>
           </div>
         </form>
@@ -134,25 +135,25 @@ export function ForgotPasswordPage() {
 
       {step === 'password' && (
         <form onSubmit={onSubmit(save)} className="space-y-5" noValidate>
-          <h1 className="text-3xl">Choisis un nouveau mot de passe</h1>
+          <h1 className="text-3xl">{t('Choisis un nouveau mot de passe')}</h1>
           <p className="text-muted">
-            Il s'affiche pour que tu puisses le vérifier. Tous tes appareils seront déconnectés, puis tu te connecteras avec lui.
+            {t("Il s'affiche pour que tu puisses le vérifier. Tous tes appareils seront déconnectés, puis tu te connecteras avec lui.")}
           </p>
           {general && <Notice>{general}</Notice>}
           <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
           <PasswordField
-            label="Nouveau mot de passe"
+            label={t('Nouveau mot de passe')}
             name="password"
             startVisible
             autoComplete="new-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoFocus
-            hint="8 caractères minimum."
+            hint={t('8 caractères minimum.')}
             error={fields.password}
           />
           <Button type="submit" busy={busy} disabled={password.length < 8} className="w-full">
-            <Icon icon={faKey} size={16} /> Enregistrer le mot de passe
+            <Icon icon={faKey} size={16} /> {t('Enregistrer le mot de passe')}
           </Button>
         </form>
       )}

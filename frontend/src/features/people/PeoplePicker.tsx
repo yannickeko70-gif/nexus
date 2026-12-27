@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { useQuery } from '@tanstack/react-query'
 import { faCheck, faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from '../../components/Icon'
@@ -28,12 +29,12 @@ export function PeoplePicker({ selected, excluded = [], onToggle }: Props) {
   return (
     <div>
       <Field
-        label="Chercher une personne"
+        label={t('Chercher une personne')}
         icon={faMagnifyingGlass}
         type="search"
         value={text}
         onChange={(event) => setText(event.target.value)}
-        placeholder="Nom ou pseudo"
+        placeholder={t('Nom ou pseudo')}
         autoFocus
       />
 
@@ -47,7 +48,7 @@ export function PeoplePicker({ selected, excluded = [], onToggle }: Props) {
                 className="flex items-center gap-1.5 rounded-full bg-sunken py-1 pr-2 pl-3 text-sm font-medium"
               >
                 {user.name} <Icon icon={faXmark} size={15} aria-hidden="true" />
-                <span className="sr-only">Retirer</span>
+                <span className="sr-only">{t('Retirer')}</span>
               </button>
             </li>
           ))}
@@ -55,10 +56,10 @@ export function PeoplePicker({ selected, excluded = [], onToggle }: Props) {
       )}
 
       <div className="mt-3 h-56 overflow-y-auto" aria-live="polite">
-        {term.length < 2 && <p className="py-2 text-muted">Tape au moins deux lettres pour commencer.</p>}
-        {term.length >= 2 && isFetching && !data && <p className="py-2 text-muted">Recherche…</p>}
-        {isError && <p className="py-2 text-danger">La recherche a échoué. Réessaie.</p>}
-        {people?.length === 0 && <p className="py-2 text-muted">Personne ne correspond à « {term} ».</p>}
+        {term.length < 2 && <p className="py-2 text-muted">{t('Tape au moins deux lettres pour commencer.')}</p>}
+        {term.length >= 2 && isFetching && !data && <p className="py-2 text-muted">{t('Recherche…')}</p>}
+        {isError && <p className="py-2 text-danger">{t('La recherche a échoué. Réessaie.')}</p>}
+        {people?.length === 0 && <p className="py-2 text-muted">{t('Personne ne correspond à « {0} ».', term)}</p>}
         <ul>
           {people?.map((user) => {
             const isSelected = selected?.some((item) => item.id === user.id)
@@ -75,7 +76,7 @@ export function PeoplePicker({ selected, excluded = [], onToggle }: Props) {
                     <span className="block truncate font-semibold">{user.name}</span>
                     <span className="block truncate text-sm text-muted">
                       @{user.username}
-                      {user.is_demo && ' (contact fictif)'}
+                      {user.is_demo && ` ${t('(contact fictif)')}`}
                     </span>
                   </span>
                   {isSelected && <Icon icon={faCheck} size={20} className="text-accent" aria-hidden="true" />}

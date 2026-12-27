@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../lib/api'
 import { keys, queryClient } from '../lib/cache'
@@ -18,7 +19,7 @@ export async function toggleStar(message: Message, starred: boolean) {
   try {
     if (starred) await api.delete(`/messages/${message.id}/star`)
     else await api.post(`/messages/${message.id}/star`)
-    notify(starred ? 'Retiré de tes messages importants' : 'Ajouté à tes messages importants', 'success')
+    notify(starred ? t('Retiré de tes messages importants') : t('Ajouté à tes messages importants'), 'success')
   } catch (error) {
     update(starred)
     notifyError(error)

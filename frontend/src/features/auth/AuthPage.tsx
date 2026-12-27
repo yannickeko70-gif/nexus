@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { faAt, faCircleCheck, faCirclePlay, faEnvelope, faRightToBracket, faUser, faUserPlus } from '@fortawesome/free-solid-svg-icons'
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -57,23 +58,23 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     <AuthLayout>
       <form onSubmit={submit} className="space-y-5" noValidate>
         <div>
-          <h1 className="text-3xl">{isRegister ? 'Bienvenue sur Nexus' : 'Content de te revoir'}</h1>
+          <h1 className="text-3xl">{isRegister ? t('Bienvenue sur Nexus') : t('Content de te revoir')}</h1>
           <p className="mt-1.5 text-muted">
-            {isRegister ? 'Crée ton compte en une minute, puis retrouve tes proches.' : 'Connecte-toi pour reprendre tes conversations.'}
+            {isRegister ? t('Crée ton compte en une minute, puis retrouve tes proches.') : t('Connecte-toi pour reprendre tes conversations.')}
           </p>
         </div>
         {passwordChanged && !notice && (
           <p role="status" className="flex items-start gap-2.5 rounded-xl bg-accent/10 px-3.5 py-2.5">
-            <Icon icon={faCircleCheck} className="mt-0.5 text-accent" /> C'est fait ! Connecte-toi avec ton nouveau mot de passe.
+            <Icon icon={faCircleCheck} className="mt-0.5 text-accent" /> {t("C'est fait ! Connecte-toi avec ton nouveau mot de passe.")}
           </p>
         )}
         {notice && <Notice>{notice}</Notice>}
 
         {isRegister && (
           <>
-            <Field label="Ton nom" icon={faUser} name="name" autoComplete="name" maxLength={60} required error={errors.name} />
+            <Field label={t('Ton nom')} icon={faUser} name="name" autoComplete="name" maxLength={60} required error={errors.name} />
             <Field
-              label="Ton pseudo"
+              label={t('Ton pseudo')}
               icon={faAt}
               name="username"
               autoComplete="username"
@@ -81,38 +82,38 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               maxLength={30}
               required
               error={errors.username}
-              hint="Tes amis te trouveront grâce à lui."
+              hint={t('Tes amis te trouveront grâce à lui.')}
             />
           </>
         )}
         <Field
-          label="Adresse e-mail"
+          label={t('Adresse e-mail')}
           icon={faEnvelope}
           name="email"
           type="email"
           autoComplete="email"
           required
           error={errors.email}
-          hint={isRegister ? 'Elle servira aussi si tu oublies ton mot de passe.' : undefined}
+          hint={isRegister ? t('Elle servira aussi si tu oublies ton mot de passe.') : undefined}
         />
         <div>
           <PasswordField
-            label="Mot de passe"
+            label={t('Mot de passe')}
             name="password"
             autoComplete={isRegister ? 'new-password' : 'current-password'}
             required
             error={errors.password}
-            hint={isRegister ? '8 caractères minimum.' : undefined}
+            hint={isRegister ? t('8 caractères minimum.') : undefined}
           />
           {!isRegister && (
             <Link to="/mot-de-passe-oublie" className="mt-2 inline-block py-1 text-sm font-semibold text-accent hover:underline">
-              Mot de passe oublié ?
+              {t('Mot de passe oublié ?')}
             </Link>
           )}
         </div>
 
         <Button type="submit" busy={busy === 'form'} disabled={busy !== null} className="w-full">
-          <Icon icon={isRegister ? faUserPlus : faRightToBracket} size={16} /> {isRegister ? 'Créer mon compte' : 'Se connecter'}
+          <Icon icon={isRegister ? faUserPlus : faRightToBracket} size={16} /> {isRegister ? t('Créer mon compte') : t('Se connecter')}
         </Button>
       </form>
 
@@ -124,15 +125,15 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           disabled={busy !== null}
           onClick={() => run('demo', () => api.post<Account>('/demo'))}
         >
-          <Icon icon={faCirclePlay} className="text-accent" /> {busy === 'demo' ? 'On prépare ta démo…' : 'Essayer la démo'}
+          <Icon icon={faCirclePlay} className="text-accent" /> {busy === 'demo' ? t('On prépare ta démo…') : t('Essayer la démo')}
         </Button>
-        <p className="mt-2 text-center text-sm text-muted">Juste pour voir ? Sans inscription, avec des contacts fictifs.</p>
+        <p className="mt-2 text-center text-sm text-muted">{t('Juste pour voir ? Sans inscription, avec des contacts fictifs.')}</p>
       </div>
 
       <p className="mt-8 text-muted">
-        {isRegister ? 'Déjà un compte ? ' : 'Pas encore de compte ? '}
+        {isRegister ? `${t('Déjà un compte ?')} ` : `${t('Pas encore de compte ?')} `}
         <Link to={isRegister ? '/connexion' : '/inscription'} className="font-semibold text-accent hover:underline">
-          {isRegister ? 'Se connecter' : 'Créer un compte'}
+          {isRegister ? t('Se connecter') : t('Créer un compte')}
         </Link>
       </p>
     </AuthLayout>

@@ -12,7 +12,7 @@ class ResetCodeMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: "{$this->code} est ton code Nexus");
+        return new Envelope(subject: __(':code est ton code Nexus', ['code' => $this->code]));
     }
 
     public function content(): Content

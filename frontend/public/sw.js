@@ -20,7 +20,6 @@ self.addEventListener('push', (event) => {
         body: data.body,
         icon: '/icons/icon-192.png',
         badge: '/icons/badge-96.png',
-        lang: 'fr',
         // Une seule notification par conversation, remplacée par la plus récente.
         tag: `conversation-${data.conversation_id}`,
         renotify: true,

@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { faBell, faDownload } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from '../../components/Icon'
@@ -8,11 +9,11 @@ import { disablePush, enablePush, isInstalled, pushState } from '../../lib/push'
 import { notifyError } from '../../stores/ui'
 
 const HELP = {
-  on: 'Tu es prévenu même quand Nexus est fermé.',
-  off: 'Active-les pour être prévenu même quand Nexus est fermé.',
-  denied: 'Elles sont bloquées. Autorise-les pour ce site dans les réglages de ton navigateur.',
-  'needs-install': "Sur iPhone, ajoute d'abord Nexus à l'écran d'accueil : Partager, puis « Sur l'écran d'accueil ».",
-  unsupported: 'Ce navigateur ne les permet pas.',
+  on: t('Tu es prévenu même quand Nexus est fermé.'),
+  off: t('Active-les pour être prévenu même quand Nexus est fermé.'),
+  denied: t('Elles sont bloquées. Autorise-les pour ce site dans les réglages de ton navigateur.'),
+  'needs-install': t("Sur iPhone, ajoute d'abord Nexus à l'écran d'accueil : Partager, puis « Sur l'écran d'accueil »."),
+  unsupported: t('Ce navigateur ne les permet pas.'),
 }
 
 const key = ['push-state']
@@ -38,12 +39,12 @@ export function DeviceSettings({ publicKey }: { publicKey: string | null }) {
         <div className="flex items-center gap-3.5 px-4 py-3.5">
           <Icon icon={faBell} className="text-accent" />
           <div className="flex-1">
-            <p className="font-semibold">Notifications sur cet appareil</p>
+            <p className="font-semibold">{t('Notifications sur cet appareil')}</p>
             <p className="text-sm text-muted">{HELP[state]}</p>
           </div>
           {(state === 'on' || state === 'off') && (
             <Switch
-              label="Notifications sur cet appareil"
+              label={t('Notifications sur cet appareil')}
               checked={state === 'on'}
               disabled={toggle.isPending}
               onChange={(on) => toggle.mutate(on)}
@@ -55,11 +56,11 @@ export function DeviceSettings({ publicKey }: { publicKey: string | null }) {
         <div className="flex flex-wrap items-center gap-3.5 px-4 py-3.5">
           <Icon icon={faDownload} className="text-accent" />
           <div className="min-w-40 flex-1">
-            <p className="font-semibold">Installer Nexus</p>
-            <p className="text-sm text-muted">Avec son icône, comme une vraie appli.</p>
+            <p className="font-semibold">{t('Installer Nexus')}</p>
+            <p className="text-sm text-muted">{t('Avec son icône, comme une vraie appli.')}</p>
           </div>
           <Button variant="quiet" onClick={() => void install()}>
-            Installer
+            {t('Installer')}
           </Button>
         </div>
       )}

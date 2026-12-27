@@ -17,7 +17,7 @@ class PushController extends Controller
         $data = $request->validate([
             'endpoint' => ['required', 'string', 'max:1000', function (string $attribute, mixed $value, Closure $fail) {
                 if (! PushSubscription::accepts((string) $value)) {
-                    $fail('Ce service de notification n\'est pas accepté.');
+                    $fail(__('Ce service de notification n\'est pas accepté.'));
                 }
             }],
             'keys.p256dh' => ['required', 'string', 'max:120', $this->bytes(65)],
@@ -29,6 +29,7 @@ class PushController extends Controller
             'endpoint' => $data['endpoint'],
             'public_key' => $data['keys']['p256dh'],
             'auth_token' => $data['keys']['auth'],
+            'locale' => app()->getLocale(),
             'device' => $request->hasSession() ? Device::id($request->session()->getId()) : null,
         ]);
 
@@ -47,7 +48,7 @@ class PushController extends Controller
     {
         return function (string $attribute, mixed $value, Closure $fail) use ($length) {
             if (strlen(WebPush::decode((string) $value)) !== $length) {
-                $fail('Cette clé de notification est invalide.');
+                $fail(__('Cette clé de notification est invalide.'));
             }
         };
     }

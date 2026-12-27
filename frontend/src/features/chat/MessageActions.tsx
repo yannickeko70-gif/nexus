@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import { faCopy, faPen, faReply, faShare, faStar, faThumbtack, faTrashCan } from '@fortawesome/free-solid-svg-icons'
 import { Icon } from '../../components/Icon'
@@ -37,18 +38,18 @@ export function MessageActions({ message, own, canAct, canDelete, starred, pinne
 
   const copy = () =>
     navigator.clipboard?.writeText(message.body!).then(
-      () => notify('Texte copié', 'success'),
-      () => notify("Le texte n'a pas pu être copié.", 'error'),
+      () => notify(t('Texte copié'), 'success'),
+      () => notify(t("Le texte n'a pas pu être copié."), 'error'),
     )
 
   const items: ({ label: string; icon: IconDefinition; action: () => void; danger?: boolean } | false)[] = [
-    canAct && { label: 'Répondre', icon: faReply, action: () => actions.onReply(message) },
-    !message.poll && { label: 'Transférer', icon: faShare, action: () => actions.onForward(message) },
-    canPin && { label: pinned ? 'Désépingler' : 'Épingler en haut', icon: faThumbtack, action: () => actions.onPin(message, pinned) },
-    { label: starred ? 'Retirer des importants' : 'Marquer comme important', icon: faStar, action: () => void toggleStar(message, starred) },
-    message.body !== null && { label: 'Copier le texte', icon: faCopy, action: copy },
-    own && canAct && !isVoice && !message.poll && { label: 'Modifier', icon: faPen, action: () => actions.onEdit(message) },
-    canDelete && { label: 'Supprimer', icon: faTrashCan, action: () => actions.onDelete(message), danger: true },
+    canAct && { label: t('Répondre'), icon: faReply, action: () => actions.onReply(message) },
+    !message.poll && { label: t('Transférer'), icon: faShare, action: () => actions.onForward(message) },
+    canPin && { label: pinned ? t('Désépingler') : t('Épingler en haut'), icon: faThumbtack, action: () => actions.onPin(message, pinned) },
+    { label: starred ? t('Retirer des importants') : t('Marquer comme important'), icon: faStar, action: () => void toggleStar(message, starred) },
+    message.body !== null && { label: t('Copier le texte'), icon: faCopy, action: copy },
+    own && canAct && !isVoice && !message.poll && { label: t('Modifier'), icon: faPen, action: () => actions.onEdit(message) },
+    canDelete && { label: t('Supprimer'), icon: faTrashCan, action: () => actions.onDelete(message), danger: true },
   ]
 
   return (
@@ -82,7 +83,7 @@ export function ReactionRow({ large, onPick }: { large?: boolean; onPick: (emoji
         <button
           key={emoji}
           type="button"
-          aria-label={`Réagir avec ${emoji}`}
+          aria-label={t('Réagir avec {0}', emoji)}
           onClick={() => onPick(emoji)}
           className={`grid place-items-center rounded-xl hover:bg-sunken active:bg-sunken ${large ? 'size-11 text-2xl' : 'size-9 text-xl'}`}
         >

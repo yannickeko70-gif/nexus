@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { faStar } from '@fortawesome/free-solid-svg-icons'
 import { Link } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
@@ -9,12 +10,12 @@ import type { Conversation } from '../../lib/types'
 export function StarredMessages({ conversations, meId }: { conversations: Conversation[]; meId: number }) {
   const { data, isPending, isError } = useStars()
 
-  if (isPending) return <p className="px-3 py-6 text-muted">Un instant…</p>
-  if (isError) return <p className="px-3 py-6 text-danger">Tes messages importants n'ont pas pu être chargés.</p>
+  if (isPending) return <p className="px-3 py-6 text-muted">{t('Un instant…')}</p>
+  if (isError) return <p className="px-3 py-6 text-danger">{t("Tes messages importants n'ont pas pu être chargés.")}</p>
   if (data.length === 0) {
     return (
-      <EmptyState icon={faStar} title="Rien d'important pour l'instant">
-        Une adresse, un code, une bonne nouvelle ? Marque le message d'une étoile pour le retrouver ici.
+      <EmptyState icon={faStar} title={t("Rien d'important pour l'instant")}>
+        {t("Une adresse, un code, une bonne nouvelle ? Marque le message d'une étoile pour le retrouver ici.")}
       </EmptyState>
     )
   }
@@ -29,7 +30,7 @@ export function StarredMessages({ conversations, meId }: { conversations: Conver
               <Icon icon={faStar} size={14} className="mt-1 text-coral" />
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">
-                  <span className="truncate font-semibold">{message.user.id === meId ? 'Toi' : message.user.name}</span>
+                  <span className="truncate font-semibold">{message.user.id === meId ? t('Toi') : message.user.name}</span>
                   <span className="shrink-0 text-xs text-muted">{formatListDate(message.created_at)}</span>
                 </span>
                 <span className="line-clamp-2 text-sm break-words">{messagePreview(message)}</span>

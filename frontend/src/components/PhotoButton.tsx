@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useMutation } from '@tanstack/react-query'
 import { useRef, type ReactNode } from 'react'
 import { api } from '../lib/api'
@@ -12,7 +13,7 @@ export function PhotoButton<T>({ url, onSaved, children }: { url: string; onSave
     mutationFn: async (original: File) => {
       // Une photo de téléphone est bien trop grande pour un avatar.
       const file = await shrinkImage(original, 640, 150 * 1024)
-      if (file.size > 2 * 1024 * 1024) throw new Error('Choisis une photo de moins de 2 Mo.')
+      if (file.size > 2 * 1024 * 1024) throw new Error(t('Choisis une photo de moins de 2 Mo.'))
       const form = new FormData()
       form.append('avatar', file)
       return api.post<T>(url, form)

@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { faCheck, faCircleCheck, faCopy, faKey, faMobileScreen, faShieldHalved } from '@fortawesome/free-solid-svg-icons'
 import { useMutation } from '@tanstack/react-query'
 import { useMemo, useState, type ReactNode } from 'react'
@@ -21,30 +22,30 @@ export function TwoFactor({ me }: { me: Account }) {
   return (
     <section>
       <h4 className="flex items-center gap-2 font-semibold">
-        Double authentification
+        {t('Double authentification')}
         {me.two_factor && (
           <span className="flex items-center gap-1.5 rounded-full bg-accent/12 px-2.5 py-0.5 text-xs text-accent">
-            <Icon icon={faCheck} size={10} /> Activée
+            <Icon icon={faCheck} size={10} /> {t('Activée')}
           </span>
         )}
       </h4>
       <p className="mt-1 mb-3 text-sm text-muted">
         {me.two_factor
-          ? 'À chaque connexion, Nexus demande aussi le code de ton application.'
-          : "Même si quelqu'un trouve ton mot de passe, il ne pourra pas entrer sans le code de ton téléphone."}
+          ? t('À chaque connexion, Nexus demande aussi le code de ton application.')
+          : t("Même si quelqu'un trouve ton mot de passe, il ne pourra pas entrer sans le code de ton téléphone.")}
       </p>
       {me.two_factor ? (
         <div className="flex flex-wrap gap-2">
           <Button variant="quiet" onClick={() => setDialog('codes')}>
-            <Icon icon={faKey} size={15} /> Nouveaux codes de secours
+            <Icon icon={faKey} size={15} /> {t('Nouveaux codes de secours')}
           </Button>
           <Button variant="danger" onClick={() => setDialog('disable')}>
-            Désactiver
+            {t('Désactiver')}
           </Button>
         </div>
       ) : (
         <Button variant="quiet" onClick={() => setDialog('enable')}>
-          <Icon icon={faShieldHalved} size={15} /> Activer
+          <Icon icon={faShieldHalved} size={15} /> {t('Activer')}
         </Button>
       )}
       {dialog === 'enable' && <EnableDialog onClose={close} />}
@@ -71,31 +72,36 @@ function EnableDialog({ onClose }: { onClose: () => void }) {
   const problem = formError(confirm.error)
 
   return (
-    <Dialog title={codes ? 'Garde tes codes de secours' : 'Activer la double authentification'} onClose={onClose}>
+    <Dialog title={codes ? t('Garde tes codes de secours') : t('Activer la double authentification')} onClose={onClose}>
       {codes ? (
         <RecoveryCodes codes={codes} onDone={onClose} />
       ) : !setup || !qr ? (
-        <PasswordStep<Setup> url="/user/two-factor" method="post" action="Continuer" onSuccess={setSetup}>
+        <PasswordStep<Setup> url="/user/two-factor" method="post" action={t('Continuer')} onSuccess={setSetup}>
           <p className="flex gap-3 rounded-xl bg-sunken px-3.5 py-3 text-sm">
             <Icon icon={faMobileScreen} className="mt-0.5 text-accent" />
             <span>
-              Il te faut une application d'authentification sur ton téléphone : Google Authenticator, Microsoft Authenticator ou Mots de passe
-              d'Apple.
+              {t(
+                "Il te faut une application d'authentification sur ton téléphone : Google Authenticator, Microsoft Authenticator ou Mots de passe d'Apple.",
+              )}
             </span>
           </p>
         </PasswordStep>
       ) : (
         <form onSubmit={submitForm(confirm.mutate)} className="space-y-5">
-          <p>Scanne ce QR code avec ton application, puis entre le code à 6 chiffres qu'elle affiche.</p>
-          <img src={qr} alt="QR code pour l'application d'authentification" className="mx-auto size-48 rounded-2xl border border-line bg-white p-4" />
+          <p>{t("Scanne ce QR code avec ton application, puis entre le code à 6 chiffres qu'elle affiche.")}</p>
+          <img
+            src={qr}
+            alt={t("QR code pour l'application d'authentification")}
+            className="mx-auto size-48 rounded-2xl border border-line bg-white p-4"
+          />
           <details className="text-sm">
-            <summary className="cursor-pointer font-semibold text-accent">Je suis déjà sur mon téléphone</summary>
-            <p className="mt-2 text-muted">Copie cette clé dans ton application :</p>
+            <summary className="cursor-pointer font-semibold text-accent">{t('Je suis déjà sur mon téléphone')}</summary>
+            <p className="mt-2 text-muted">{t('Copie cette clé dans ton application :')}</p>
             <p className="mt-1 rounded-xl bg-sunken px-3 py-2 font-medium break-all select-all">{setup.secret.match(/.{4}/g)!.join(' ')}</p>
           </details>
           {problem && <Notice>{problem}</Notice>}
           <Field
-            label="Code à 6 chiffres"
+            label={t('Code à 6 chiffres')}
             icon={faShieldHalved}
             name="code"
             inputMode="numeric"
@@ -106,7 +112,7 @@ function EnableDialog({ onClose }: { onClose: () => void }) {
             error={fieldErrors(confirm.error).code}
           />
           <Button type="submit" className="w-full" busy={confirm.isPending}>
-            <Icon icon={faCheck} size={16} /> Activer
+            <Icon icon={faCheck} size={16} /> {t('Activer')}
           </Button>
         </form>
       )}
@@ -117,12 +123,17 @@ function EnableDialog({ onClose }: { onClose: () => void }) {
 function CodesDialog({ onClose }: { onClose: () => void }) {
   const [codes, setCodes] = useState<string[] | null>(null)
   return (
-    <Dialog title="Nouveaux codes de secours" onClose={onClose}>
+    <Dialog title={t('Nouveaux codes de secours')} onClose={onClose}>
       {codes ? (
         <RecoveryCodes codes={codes} onDone={onClose} />
       ) : (
-        <PasswordStep<Codes> url="/user/two-factor/codes" method="post" action="Créer 8 codes" onSuccess={(data) => setCodes(data.recovery_codes)}>
-          <p className="text-muted">Tes anciens codes ne marcheront plus.</p>
+        <PasswordStep<Codes>
+          url="/user/two-factor/codes"
+          method="post"
+          action={t('Créer 8 codes')}
+          onSuccess={(data) => setCodes(data.recovery_codes)}
+        >
+          <p className="text-muted">{t('Tes anciens codes ne marcheront plus.')}</p>
         </PasswordStep>
       )}
     </Dialog>
@@ -130,19 +141,19 @@ function CodesDialog({ onClose }: { onClose: () => void }) {
 }
 
 const DisableDialog = ({ onClose }: { onClose: () => void }) => (
-  <Dialog title="Désactiver la double authentification ?" onClose={onClose}>
+  <Dialog title={t('Désactiver la double authentification ?')} onClose={onClose}>
     <PasswordStep<Account>
       url="/user/two-factor"
       method="delete"
-      action="Désactiver"
+      action={t('Désactiver')}
       danger
       onSuccess={(account) => {
         setAccount(account)
-        notify('Double authentification désactivée', 'success')
+        notify(t('Double authentification désactivée'), 'success')
         onClose()
       }}
     >
-      <p className="text-muted">Ton mot de passe suffira de nouveau pour entrer dans ton compte.</p>
+      <p className="text-muted">{t('Ton mot de passe suffira de nouveau pour entrer dans ton compte.')}</p>
     </PasswordStep>
   </Dialog>
 )
@@ -164,7 +175,7 @@ function PasswordStep<T>({ url, method, action, danger, onSuccess, children }: S
       {children}
       {problem && <Notice>{problem}</Notice>}
       <PasswordField
-        label="Ton mot de passe"
+        label={t('Ton mot de passe')}
         name="password"
         autoComplete="current-password"
         required
@@ -181,13 +192,13 @@ function PasswordStep<T>({ url, method, action, danger, onSuccess, children }: S
 function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
   const copy = () =>
     navigator.clipboard?.writeText(codes.join('\n')).then(
-      () => notify('Codes copiés', 'success'),
-      () => notify("Les codes n'ont pas pu être copiés.", 'error'),
+      () => notify(t('Codes copiés'), 'success'),
+      () => notify(t("Les codes n'ont pas pu être copiés."), 'error'),
     )
 
   return (
     <div className="space-y-5">
-      <p>Si tu perds ton téléphone, un de ces codes te laissera entrer. Chacun ne sert qu'une fois, et on ne te les montrera plus.</p>
+      <p>{t("Si tu perds ton téléphone, un de ces codes te laissera entrer. Chacun ne sert qu'une fois, et on ne te les montrera plus.")}</p>
       <ul className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-2xl bg-sunken px-4 py-4 text-center font-semibold tabular-nums select-all">
         {codes.map((code) => (
           <li key={code}>{code}</li>
@@ -195,10 +206,10 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
       </ul>
       <div className="flex gap-2">
         <Button variant="quiet" className="flex-1" onClick={copy}>
-          <Icon icon={faCopy} size={15} /> Copier
+          <Icon icon={faCopy} size={15} /> {t('Copier')}
         </Button>
         <Button className="flex-1" onClick={onDone}>
-          <Icon icon={faCircleCheck} size={16} /> C'est noté
+          <Icon icon={faCircleCheck} size={16} /> {t("C'est noté")}
         </Button>
       </div>
     </div>

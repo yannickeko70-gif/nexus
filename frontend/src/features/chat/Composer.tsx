@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import {
   faCheck,
@@ -150,11 +151,11 @@ export function Composer({ ref, conversation, me, mode, onModeChange, onTyping }
   }
 
   const addFiles = async (added: File[]) => {
-    if (editing) return notify("Termine la modification avant d'ajouter un fichier.")
+    if (editing) return notify(t("Termine la modification avant d'ajouter un fichier."))
     const accepted = added.filter((file) => {
       const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
-      if (!FILE_EXTENSIONS.includes(extension)) notify(`« ${file.name} » : ce type de fichier n'est pas accepté.`)
-      else if (file.size === 0) notify(`« ${file.name} » est vide.`)
+      if (!FILE_EXTENSIONS.includes(extension)) notify(t("« {0} » : ce type de fichier n'est pas accepté.", file.name))
+      else if (file.size === 0) notify(t('« {0} » est vide.', file.name))
       else return true
       return false
     })
@@ -166,8 +167,8 @@ export function Composer({ ref, conversation, me, mode, onModeChange, onTyping }
     const next = [...filesRef.current]
     for (const file of ready) {
       const total = next.reduce((sum, item) => sum + item.size, file.size)
-      if (next.length >= MAX_FILES) notify(`Maximum : ${MAX_FILES} fichiers par message.`)
-      else if (total > MAX_TOTAL_SIZE) notify(`« ${file.name} » ne tient pas : maximum 4 Mo par message.`)
+      if (next.length >= MAX_FILES) notify(t('Maximum : {0} fichiers par message.', MAX_FILES))
+      else if (total > MAX_TOTAL_SIZE) notify(t('« {0} » ne tient pas : maximum 4 Mo par message.', file.name))
       else next.push(file)
     }
     changeFiles(next)
@@ -229,7 +230,7 @@ export function Composer({ ref, conversation, me, mode, onModeChange, onTyping }
 
   const sendVoice = async () => {
     const recording = await recorder.stop()
-    if (!recording) return notify('Trop court ! Garde le micro au moins une seconde.')
+    if (!recording) return notify(t('Trop court ! Garde le micro au moins une seconde.'))
     send({ conversation_id: conversationId, body: '', files: [recording.file], voice: recording.voice, reply_to: replyPreview(mode) }, me)
     onModeChange(null)
   }
@@ -284,10 +285,12 @@ export function Composer({ ref, conversation, me, mode, onModeChange, onTyping }
             <div className="mb-2 flex items-center gap-3 rounded-lg bg-sunken py-1 pr-1 pl-3">
               <p className="min-w-0 flex-1 truncate text-sm">
                 <Icon icon={mode.type === 'edit' ? faPen : faReply} size={13} className="mr-2 text-accent" />
-                <span className="font-semibold">{mode.type === 'edit' ? 'Modifier le message' : `Répondre à ${mode.message.user.name}`}</span>{' '}
+                <span className="font-semibold">
+                  {mode.type === 'edit' ? t('Modifier le message') : t('Répondre à {0}', mode.message.user.name)}
+                </span>{' '}
                 <span className="text-muted">{messagePreview(mode.message)}</span>
               </p>
-              <IconButton label="Annuler" onClick={() => onModeChange(null)} className="text-muted hover:text-ink">
+              <IconButton label={t('Annuler')} onClick={() => onModeChange(null)} className="text-muted hover:text-ink">
                 <Icon icon={faXmark} size={18} />
               </IconButton>
             </div>
@@ -295,7 +298,7 @@ export function Composer({ ref, conversation, me, mode, onModeChange, onTyping }
 
           {preparing > 0 && (
             <p role="status" className="mb-2 text-sm text-muted">
-              Préparation des photos…
+              {t('Préparation des photos…')}
             </p>
           )}
 
@@ -317,7 +320,7 @@ export function Composer({ ref, conversation, me, mode, onModeChange, onTyping }
             <div className="flex items-end gap-1">
               <div ref={addArea} className="relative">
                 <IconButton
-                  label={isGroup ? 'Ajouter' : 'Ajouter des fichiers'}
+                  label={isGroup ? t('Ajouter') : t('Ajouter des fichiers')}
                   aria-expanded={isGroup ? showAdd : undefined}
                   disabled={!!editing}
                   onClick={() => (isGroup ? setShowAdd((open) => !open) : fileInput.current?.click())}
@@ -329,7 +332,7 @@ export function Composer({ ref, conversation, me, mode, onModeChange, onTyping }
                   <div className="pop absolute bottom-12 left-0 z-20 w-56 rounded-2xl border border-line bg-surface p-1.5 shadow-xl">
                     <AddItem
                       icon={faImage}
-                      label="Photo ou fichier"
+                      label={t('Photo ou fichier')}
                       onClick={() => {
                         setShowAdd(false)
                         fileInput.current?.click()
@@ -337,7 +340,7 @@ export function Composer({ ref, conversation, me, mode, onModeChange, onTyping }
                     />
                     <AddItem
                       icon={faSquarePollHorizontal}
-                      label="Sondage"
+                      label={t('Sondage')}
                       onClick={() => {
                         setShowAdd(false)
                         setPolling(true)
@@ -360,7 +363,7 @@ export function Composer({ ref, conversation, me, mode, onModeChange, onTyping }
 
               <div ref={emojiArea} className="relative">
                 <IconButton
-                  label="Insérer un emoji"
+                  label={t('Insérer un emoji')}
                   aria-expanded={showEmojis}
                   onClick={() => setShowEmojis((open) => !open)}
                   className="text-muted hover:bg-sunken"
@@ -403,8 +406,8 @@ export function Composer({ ref, conversation, me, mode, onModeChange, onTyping }
                   event.preventDefault()
                   void addFiles([...event.clipboardData.files])
                 }}
-                aria-label="Message"
-                placeholder={conversation.message_ttl ? 'Message éphémère…' : 'Écris un message…'}
+                aria-label={t('Message')}
+                placeholder={conversation.message_ttl ? t('Message éphémère…') : t('Écris un message…')}
                 className="mx-1 max-h-40 min-w-0 flex-1 resize-none rounded-xl bg-sunken px-3.5 py-2 text-base leading-6 outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-accent"
               />
 
@@ -412,7 +415,7 @@ export function Composer({ ref, conversation, me, mode, onModeChange, onTyping }
                 <button
                   type="submit"
                   disabled={!canSend || saving}
-                  aria-label={editing ? 'Enregistrer la modification' : 'Envoyer'}
+                  aria-label={editing ? t('Enregistrer la modification') : t('Envoyer')}
                   className="tile grid size-10 shrink-0 place-items-center bg-brand text-white hover:bg-brand-deep disabled:bg-sunken disabled:text-muted"
                 >
                   <Icon icon={editing ? faCheck : faPaperPlane} size={16} />
@@ -420,8 +423,8 @@ export function Composer({ ref, conversation, me, mode, onModeChange, onTyping }
               ) : (
                 <button
                   type="button"
-                  aria-label="Enregistrer un message vocal"
-                  title="Enregistrer un message vocal"
+                  aria-label={t('Enregistrer un message vocal')}
+                  title={t('Enregistrer un message vocal')}
                   onClick={startVoice}
                   className="tile grid size-10 shrink-0 place-items-center bg-brand text-white hover:bg-brand-deep"
                 >
@@ -448,7 +451,7 @@ type VoiceBarProps = { seconds: number; levels: number[]; onCancel: () => void; 
 function VoiceBar({ seconds, levels, onCancel, onSend }: VoiceBarProps) {
   return (
     <div className="flex items-center gap-3">
-      <IconButton label="Supprimer l'enregistrement" onClick={onCancel} className="text-danger hover:bg-danger/10">
+      <IconButton label={t("Supprimer l'enregistrement")} onClick={onCancel} className="text-danger hover:bg-danger/10">
         <Icon icon={faTrashCan} size={18} />
       </IconButton>
       <span className="flex items-center gap-2 font-medium tabular-nums" role="timer">
@@ -462,7 +465,7 @@ function VoiceBar({ seconds, levels, onCancel, onSend }: VoiceBarProps) {
       </span>
       <button
         type="button"
-        aria-label="Envoyer le message vocal"
+        aria-label={t('Envoyer le message vocal')}
         onClick={onSend}
         className="tile grid size-10 shrink-0 place-items-center bg-brand text-white hover:bg-brand-deep"
       >
@@ -487,7 +490,7 @@ function FilePreview({ file, onRemove }: { file: File; onRemove: () => void }) {
         <span className="block truncate font-medium">{file.name}</span>
         <span className="text-muted">{formatSize(file.size)}</span>
       </span>
-      <IconButton label={`Retirer ${file.name}`} onClick={onRemove} className="text-muted hover:text-ink">
+      <IconButton label={t('Retirer {0}', file.name)} onClick={onRemove} className="text-muted hover:text-ink">
         <Icon icon={faXmark} size={16} />
       </IconButton>
     </li>

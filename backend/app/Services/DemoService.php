@@ -41,7 +41,7 @@ class DemoService
         return DB::transaction(function () use ($contacts) {
             $code = Str::lower(Str::random(8));
             $guest = User::create([
-                'name' => 'Visiteur',
+                'name' => __('Visiteur'),
                 'username' => "visiteur_$code",
                 'email' => "$code@demo.invalid",
                 'password' => Hash::make(Str::random(40)),
@@ -53,7 +53,7 @@ class DemoService
                 ['moi', 'Thomas, tu as toujours mon chargeur ?'],
                 ['thomas', 'Oui, je te le rends lundi, promis.'],
             ]);
-            $team = $this->talk($people, 'Projet Hackathon', ['moi', 'lucas', 'ines', 'mei'], 190, 0, [
+            $team = $this->talk($people, __('Projet Hackathon'), ['moi', 'lucas', 'ines', 'mei'], 190, 0, [
                 ['ines', 'J\'ai terminé les écrans de l\'inscription.'],
                 ['mei', 'Super ! L\'API renvoie déjà les bonnes données, on peut tout brancher.'],
                 ['lucas', 'Je m\'occupe du branchement cet après-midi.'],
@@ -89,7 +89,7 @@ class DemoService
 
         $count = $conversation->messages()->where('user_id', $guest->id)->where('created_at', '>=', $guest->created_at)->count();
 
-        return $this->messages->send($conversation, $bot, ['body' => self::REPLIES[max(0, $count - 1) % count(self::REPLIES)]]);
+        return $this->messages->send($conversation, $bot, ['body' => __(self::REPLIES[max(0, $count - 1) % count(self::REPLIES)])]);
     }
 
     /** @return Collection<string, User> */
@@ -109,7 +109,8 @@ class DemoService
         });
     }
 
-    private function cleanUp(): void
+    /** Efface les visiteurs de la veille, avec leurs discussions. */
+    public function cleanUp(): void
     {
         $guests = User::where('kind', User::GUEST)->where('created_at', '<', now()->subHours(self::HOURS))->limit(20)->get();
 
@@ -143,7 +144,7 @@ class DemoService
         ]);
 
         $created = collect($lines)->map(function (array $line, int $index) use ($conversation, $people, $minutesAgo) {
-            $message = $conversation->messages()->make(['user_id' => $people[$line[0]]->id, 'body' => $line[1]]);
+            $message = $conversation->messages()->make(['user_id' => $people[$line[0]]->id, 'body' => __($line[1])]);
             $message->created_at = now()->subMinutes($minutesAgo - $index * 2);
             $message->save();
 
@@ -167,7 +168,7 @@ class DemoService
     private function decorate(Conversation $team, Collection $people): void
     {
         $add = function (string $name, string $body, int $minutesAgo) use ($team, $people): Message {
-            $message = $team->messages()->make(['user_id' => $people[$name]->id, 'body' => $body]);
+            $message = $team->messages()->make(['user_id' => $people[$name]->id, 'body' => __($body, ['username' => $people['moi']->username])]);
             $message->created_at = now()->subMinutes($minutesAgo);
             $message->save();
 
@@ -175,16 +176,16 @@ class DemoService
         };
 
         $poll = $add('lucas', 'On mange quoi après la présentation ?', 95);
-        $options = $poll->poll()->create(['multiple' => false])->options()->createMany([['text' => 'Pizza'], ['text' => 'Thiéboudienne'], ['text' => 'Burger']]);
+        $options = $poll->poll()->create(['multiple' => false])->options()->createMany([['text' => __('Pizza')], ['text' => __('Thiéboudienne')], ['text' => __('Burger')]]);
         $options[0]->voters()->attach($people['lucas']->id);
         $options[1]->voters()->attach([$people['ines']->id, $people['mei']->id]);
 
         $guest = $people['moi'];
-        $mention = $add('ines', "@{$guest->username} il ne manque plus que ton vote !", 90);
+        $mention = $add('ines', '@:username il ne manque plus que ton vote !', 90);
         $mention->mentions()->attach($guest->id, ['username' => $guest->username]);
 
         $team->update([
-            'pinned_message_id' => $team->messages()->where('body', 'like', '%salle 204%')->value('id'),
+            'pinned_message_id' => $team->messages()->where('body', __('Pareil. Je réserve la salle 204.'))->value('id'),
             'last_message_at' => $mention->created_at,
         ]);
         DB::table('conversation_user')->where('conversation_id', $team->id)->where('user_id', '!=', $guest->id)

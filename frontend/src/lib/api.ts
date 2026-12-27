@@ -1,3 +1,4 @@
+import { locale, t } from '../i18n'
 import { socketId } from './echo'
 
 export class ApiError extends Error {
@@ -12,12 +13,12 @@ export class ApiError extends Error {
 }
 
 const MESSAGES: Record<number, string> = {
-  401: 'Ta session a expiré. Reconnecte-toi.',
-  403: "Tu n'as pas accès à cette action.",
-  404: 'Cet élément est introuvable.',
-  413: 'Les fichiers sont trop lourds.',
-  503: "L'e-mail n'a pas pu être envoyé. Réessaie dans quelques minutes.",
-  429: 'Trop de demandes à la suite. Attends une minute, puis réessaie.',
+  401: t('Ta session a expiré. Reconnecte-toi.'),
+  403: t("Tu n'as pas accès à cette action."),
+  404: t('Cet élément est introuvable.'),
+  413: t('Les fichiers sont trop lourds.'),
+  503: t("L'e-mail n'a pas pu être envoyé. Réessaie dans quelques minutes."),
+  429: t('Trop de demandes à la suite. Attends une minute, puis réessaie.'),
 }
 
 let onUnauthorized = () => {}
@@ -31,7 +32,7 @@ const csrfToken = () => {
 }
 
 async function request<T>(method: string, path: string, body?: unknown, isRetry = false): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': locale }
 
   let response: Response
   try {
@@ -51,7 +52,7 @@ async function request<T>(method: string, path: string, body?: unknown, isRetry 
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
     })
   } catch {
-    throw new ApiError(0, 'Le serveur est injoignable. Vérifie ta connexion, puis réessaie.')
+    throw new ApiError(0, t('Le serveur est injoignable. Vérifie ta connexion, puis réessaie.'))
   }
 
   // Jeton de sécurité périmé : on en demande un nouveau et on réessaie une seule fois.
@@ -72,7 +73,7 @@ async function request<T>(method: string, path: string, body?: unknown, isRetry 
       Object.values(fields)[0] ??
         (response.status === 503 ? data?.message : undefined) ??
         MESSAGES[response.status] ??
-        'Le serveur a rencontré un problème. Réessaie dans un instant.',
+        t('Le serveur a rencontré un problème. Réessaie dans un instant.'),
       fields,
     )
   }

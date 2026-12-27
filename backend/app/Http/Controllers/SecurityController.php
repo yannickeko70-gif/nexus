@@ -65,7 +65,7 @@ class SecurityController extends Controller
         $code = $request->validate(['code' => ['required', 'string', 'regex:/^\d{3}\s?\d{3}$/']])['code'];
         abort_if($user->hasTwoFactor(), 422);
         if (! $this->twoFactor->check($user, $code)) {
-            throw ValidationException::withMessages(['code' => "Ce code n'est pas le bon. Attends le suivant dans ton application, puis réessaie."]);
+            throw ValidationException::withMessages(['code' => __("Ce code n'est pas le bon. Attends le suivant dans ton application, puis réessaie.")]);
         }
         $user->refresh()->forceFill(['two_factor_confirmed_at' => now()])->save();
 

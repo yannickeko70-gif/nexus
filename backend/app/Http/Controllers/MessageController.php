@@ -73,13 +73,13 @@ class MessageController extends Controller
             'files' => ['array', 'max:'.Attachment::MAX_FILES, function (string $attribute, mixed $files, Closure $fail) {
                 $total = collect($files)->sum(fn ($file) => $file instanceof UploadedFile ? $file->getSize() : 0);
                 if ($total > Attachment::MAX_KILOBYTES * 1024) {
-                    $fail('Les fichiers dépassent 4 Mo au total.');
+                    $fail(__('Les fichiers dépassent 4 Mo au total.'));
                 }
             }],
             'voice' => ['nullable', 'array:duration,waveform', function (string $attribute, mixed $voice, Closure $fail) use ($request) {
                 $files = $request->file('files', []);
                 if (count($files) !== 1 || ! preg_match('~^(audio/|video/(webm|mp4))~', (string) $files[0]->getMimeType())) {
-                    $fail('Ce message vocal est invalide.');
+                    $fail(__('Ce message vocal est invalide.'));
                 }
             }],
             'voice.duration' => ['required_with:voice', 'integer', 'min:1', 'max:'.Attachment::MAX_VOICE_SECONDS],

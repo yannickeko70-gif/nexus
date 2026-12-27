@@ -48,7 +48,7 @@ class PasswordController extends Controller
         } catch (Throwable $error) {
             report($error);
             DB::table('password_codes')->where('email', $email)->delete();
-            abort(503, "L'e-mail n'a pas pu être envoyé.");
+            abort(503, __("L'e-mail n'a pas pu être envoyé."));
         }
 
         return response()->noContent();
@@ -70,7 +70,7 @@ class PasswordController extends Controller
         $row = DB::table('password_codes')->where('email', $email)->first();
 
         if (! $counted || ! $row || ! Hash::check($code, $row->code_hash)) {
-            throw ValidationException::withMessages(['code' => 'Ce code est faux ou expiré. Vérifie-le, ou demandes-en un nouveau.']);
+            throw ValidationException::withMessages(['code' => __('Ce code est faux ou expiré. Vérifie-le, ou demandes-en un nouveau.')]);
         }
 
         $token = Str::random(64);
@@ -99,7 +99,7 @@ class PasswordController extends Controller
         $user = $used ? User::where('email', $email)->where('kind', User::MEMBER)->first() : null;
 
         if (! $user) {
-            throw ValidationException::withMessages(['token' => 'Cette demande a expiré. Recommence avec un nouveau code.']);
+            throw ValidationException::withMessages(['token' => __('Cette demande a expiré. Recommence avec un nouveau code.')]);
         }
 
         // Tous les appareils déjà connectés sont déconnectés.

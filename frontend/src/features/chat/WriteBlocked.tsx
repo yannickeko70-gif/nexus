@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { useMutation } from '@tanstack/react-query'
 import { Button } from '../../components/ui'
 import { api } from '../../lib/api'
@@ -19,14 +20,14 @@ export function WriteBlocked({ conversation, meId }: { conversation: Conversatio
     <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center">
       {conversation.write_block === 'blocked_by_me' && other ? (
         <>
-          <p>Tu as bloqué {other.name}.</p>
+          <p>{t('Tu as bloqué {0}.', other.name)}</p>
           <Button variant="quiet" busy={unblock.isPending} onClick={() => unblock.mutate()}>
-            Débloquer
+            {t('Débloquer')}
           </Button>
         </>
       ) : (
         <p className="py-2 text-muted">
-          {other?.is_demo ? 'Ce contact fictif ne répond que dans la démo.' : 'Tu ne peux pas écrire à cette personne pour le moment.'}
+          {other?.is_demo ? t('Ce contact fictif ne répond que dans la démo.') : t('Tu ne peux pas écrire à cette personne pour le moment.')}
         </p>
       )}
     </div>

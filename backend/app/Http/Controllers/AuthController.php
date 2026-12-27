@@ -71,10 +71,10 @@ class AuthController extends Controller
         $user = $pending && $pending['until'] > now()->getTimestamp() ? User::find($pending['id']) : null;
 
         if (! $user?->hasTwoFactor()) {
-            throw ValidationException::withMessages(['expired' => 'Cette connexion a expiré. Entre à nouveau ton mot de passe.']);
+            throw ValidationException::withMessages(['expired' => __('Cette connexion a expiré. Entre à nouveau ton mot de passe.')]);
         }
         if (! $twoFactor->check($user, $code)) {
-            throw ValidationException::withMessages(['code' => "Ce code n'est pas le bon, ou il a déjà servi."]);
+            throw ValidationException::withMessages(['code' => __("Ce code n'est pas le bon, ou il a déjà servi.")]);
         }
         $request->session()->forget(self::PENDING);
 

@@ -1,13 +1,16 @@
+import { LOCALES, locale, setLocale, t } from '../../i18n'
+import { faGlobe } from '@fortawesome/free-solid-svg-icons'
+import { Icon } from '../../components/Icon'
 import type { ReactNode } from 'react'
 import { Logo, Ticks, type Delivery } from '../../components/ui'
 
 type Line = { text: string; time: string; status?: Delivery }
 
 const LINES: Line[] = [
-  { text: 'On répète la présentation à 18 h ?', time: '17:42' },
-  { text: 'Oui, je réserve la salle.', time: '17:43', status: 'read' },
-  { text: 'Super ! Je ramène le café.', time: '17:44' },
-  { text: "J'arrive dans dix minutes.", time: '17:51', status: 'delivered' },
+  { text: t('On répète la présentation à 18 h ?'), time: '17:42' },
+  { text: t('Oui, je réserve la salle.'), time: '17:43', status: 'read' },
+  { text: t('Super ! Je ramène le café.'), time: '17:44' },
+  { text: t("J'arrive dans dix minutes."), time: '17:51', status: 'delivered' },
 ]
 
 /** Écrans avant connexion : la marque et un aperçu fidèle d'une discussion, puis le formulaire. */
@@ -41,12 +44,29 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </div>
 
         <p className="mt-3 max-w-md text-lg text-white/90 lg:mt-0 lg:text-4xl lg:leading-tight lg:text-balance lg:font-bold lg:tracking-tight lg:text-white">
-          Tes conversations, en direct.
+          {t('Tes conversations, en direct.')}
         </p>
       </div>
 
       <main className="flex flex-1 items-start justify-center bg-surface px-6 py-10 lg:items-center">
-        <div className="w-full max-w-sm">{children}</div>
+        <div className="w-full max-w-sm">
+          {children}
+          <p className="mt-10 flex items-center gap-4 border-t border-line pt-4 text-sm">
+            <Icon icon={faGlobe} size={14} className="text-muted" />
+            {LOCALES.map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                lang={value}
+                aria-pressed={locale === value}
+                onClick={() => setLocale(value)}
+                className={`py-1 font-semibold ${locale === value ? 'text-ink' : 'text-muted hover:text-ink'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </p>
+        </div>
       </main>
     </div>
   )

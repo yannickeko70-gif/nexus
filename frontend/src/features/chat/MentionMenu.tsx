@@ -1,3 +1,4 @@
+import { t } from '../../i18n'
 import { Avatar } from '../../components/ui'
 import type { Member } from '../../lib/types'
 
@@ -8,7 +9,7 @@ export const MentionMenu = ({ people, active, onPick }: Props) => (
   <ul
     id="mentions"
     role="listbox"
-    aria-label="Mentionner"
+    aria-label={t('Mentionner')}
     className="pop absolute bottom-full left-0 z-20 mb-2 max-h-64 w-72 max-w-full overflow-y-auto rounded-2xl border border-line bg-surface p-1.5 shadow-xl"
   >
     {people.map((person, index) => (

@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { create } from 'zustand'
 
 export type Theme = 'system' | 'light' | 'dark'
@@ -47,4 +48,4 @@ export function notify(text: string, kind: ToastKind = 'info') {
   toastTimer = setTimeout(() => useUi.setState({ toast: null }), 5000)
 }
 
-export const notifyError = (error: unknown) => notify(error instanceof Error ? error.message : 'Une erreur est survenue.', 'error')
+export const notifyError = (error: unknown) => notify(error instanceof Error ? error.message : t('Une erreur est survenue.'), 'error')
