@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.nexus_discussions.twa",
+        "sha256_cert_fingerprints": ["6C:FA:26:91:0C:38:66:E9:5C:B9:5D:A4:EA:B5:A7:DC:90:08:81:C4:FF:75:8E:29:FD:56:00:54:9B:D7:AE:ED"]
+      }
+    }]
